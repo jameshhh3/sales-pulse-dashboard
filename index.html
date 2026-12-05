@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b1220">
 <meta property="og:title" content="Retail Sales &amp; Profitability Dashboard">
-<meta property="og:description" content="Explore interactive retail sales, profit, monthly trends, discount profile, and delivery costs.">
+<meta property="og:description" content="Explore annual sales, profit, margin, rankings, monthly trends, districts, divisions, segments, and shipping modes.">
 <meta property="og:type" content="website">
 <title>Retail Sales &amp; Profitability Dashboard</title>
 <style>
@@ -44,14 +44,15 @@ button:focus-visible,select:focus-visible{outline:3px solid #48b9aa;outline-offs
 .bar-track{height:9px;border-radius:99px;background:#eef2f6;overflow:hidden}.bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#0e9384,#56c7b6);min-width:2px}
 .bar-fill.negative{background:linear-gradient(90deg,#d65b55,#e69979)}
 .data-table{width:100%;border-collapse:collapse;font-size:11px;margin-top:6px}.data-table th,.data-table td{text-align:right;border-bottom:1px solid #edf1f5;padding:8px 6px;white-space:nowrap}.data-table th:first-child,.data-table td:first-child{text-align:left}.data-table th{color:#7a8798;font-weight:700}.table-wrap{overflow:auto;max-width:100%}.mini-note{font-size:10px;color:#8491a3;margin-top:9px}
+.annual-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.annual-tile{border:1px solid #edf1f5;border-radius:11px;padding:12px;background:#fcfdff}.annual-year{font-size:12px;font-weight:750}.annual-bar{height:8px;background:#eef2f6;border-radius:99px;margin:10px 0 9px;overflow:hidden}.annual-fill{height:100%;background:linear-gradient(90deg,#0e9384,#6dcdbd);border-radius:99px}.annual-sales{font-weight:750;font-size:15px}.annual-meta{font-size:11px;color:#718096;margin-top:3px}.rank-controls{display:flex;gap:8px;align-items:center}.rank-controls select{max-width:210px}.rank-head{align-items:center}.rank-table{width:100%;border-collapse:collapse;font-size:12px}.rank-table th,.rank-table td{text-align:right;padding:9px 8px;border-bottom:1px solid #edf1f5;white-space:nowrap}.rank-table th{color:#718096;font-size:10px;letter-spacing:.04em;text-transform:uppercase}.rank-table td:first-child,.rank-table th:first-child,.rank-table td:nth-child(2),.rank-table th:nth-child(2){text-align:left}.rank-name{min-width:160px;font-weight:650}.rank-bar{height:5px;background:#eef2f6;border-radius:99px;margin-top:5px;overflow:hidden}.rank-bar i{display:block;height:100%;background:#0e9384;border-radius:99px}.rank-positive{color:#087d70}.rank-negative{color:#b94945}
 .bar-empty{padding:26px 8px;text-align:center;color:#8794a6;font-size:13px}
 .quality{display:flex;gap:11px;align-items:flex-start;margin-top:15px;padding:12px 13px;border:1px solid #f0e4cc;border-radius:10px;background:#fffaf1;color:#756044;font-size:11px}
 .quality-mark{font-weight:800;color:#c28128;font-size:15px;line-height:1}
 .footer{display:flex;justify-content:space-between;gap:20px;color:#8190a1;font-size:11px;margin:22px 2px 0}
 .visually-hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-@media(max-width:980px){.span-8,.span-4{grid-column:span 12}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.insight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.source-chip{display:none}}
-@media(max-width:620px){main{padding:24px 14px 30px}.hero{align-items:flex-start;flex-direction:column}.toolbar{gap:9px}.filter{flex:1;min-width:calc(50% - 6px)}.toolbar .context{order:5;width:100%;margin-left:0;padding:3px 0}.kpis{gap:9px}.insight-grid{grid-template-columns:1fr}.kpi{padding:14px}.kpi-value{font-size:21px}.grid{gap:10px}.panel{padding:15px 14px}.bar-row{grid-template-columns:minmax(88px,.9fr) minmax(90px,1.1fr);gap:10px}.footer{flex-direction:column;gap:5px}}
-@media print{body{background:#fff}.topbar{padding:12px 0;background:#0b1220!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}main{max-width:none;padding:14px 0}.toolbar button,.toolbar select,.toolbar .filter{display:none}.toolbar{padding:8px}.card{box-shadow:none;break-inside:avoid}.grid{gap:8px}.panel{padding:12px}.footer{margin-top:12px}.quality{break-inside:avoid}}
+@media(max-width:980px){.span-8,.span-4{grid-column:span 12}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.insight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.source-chip{display:none}.annual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){main{padding:24px 14px 30px}.hero{align-items:flex-start;flex-direction:column}.toolbar{gap:9px}.filter{flex:1;min-width:calc(50% - 6px)}.toolbar .context{order:5;width:100%;margin-left:0;padding:3px 0}.kpis{gap:9px}.insight-grid{grid-template-columns:1fr}.kpi{padding:14px}.kpi-value{font-size:21px}.grid{gap:10px}.panel{padding:15px 14px}.bar-row{grid-template-columns:minmax(88px,.9fr) minmax(90px,1.1fr);gap:10px}.footer{flex-direction:column;gap:5px}.annual-grid{grid-template-columns:1fr 1fr}.rank-head{align-items:flex-start;flex-direction:column}.rank-controls{width:100%;flex-wrap:wrap}.rank-controls label{flex:1;min-width:140px}.rank-controls select{width:100%;max-width:none}.rank-table{font-size:10px}.rank-table th,.rank-table td{padding:7px 5px}}
+@media print{body{background:#fff}.topbar{padding:12px 0;background:#0b1220!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}main{max-width:none;padding:14px 0}.toolbar button,.toolbar select,.toolbar .filter,.rank-controls{display:none}.toolbar{padding:8px}.card{box-shadow:none;break-inside:avoid}.grid{gap:8px}.panel{padding:12px}.footer{margin-top:12px}.quality{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -73,6 +74,8 @@ button:focus-visible,select:focus-visible{outline:3px solid #48b9aa;outline-offs
     <div class="filter"><label for="year">YEAR</label><select id="year" aria-label="Filter by year"></select></div>
     <div class="filter"><label for="segment">CUSTOMER SEGMENT</label><select id="segment" aria-label="Filter by customer segment"></select></div>
     <div class="filter"><label for="category">PRODUCT CATEGORY</label><select id="category" aria-label="Filter by product category"></select></div>
+    <div class="filter"><label for="division">DIVISION</label><select id="division" aria-label="Filter by division"></select></div>
+    <div class="filter"><label for="shipMode">SHIPPING MODE</label><select id="shipMode" aria-label="Filter by shipping mode"></select></div>
     <button id="reset" type="button">Reset filters</button>
     <div class="actions"><button id="exportCsv" type="button">Export CSV</button><button id="printPdf" type="button">Print / Save PDF</button></div>
     <div class="context" id="filterContext" aria-live="polite"></div>
@@ -88,6 +91,18 @@ button:focus-visible,select:focus-visible{outline:3px solid #48b9aa;outline-offs
   <section class="insight-section" aria-labelledby="insightTitle">
     <div class="insight-head"><div><h2 id="insightTitle" class="panel-title">Performance signals</h2><div class="panel-sub" id="insightScope">Highlights update with the selected filters.</div></div><span class="panel-tag">FILTER AWARE</span></div>
     <div class="insight-grid" id="insights" aria-live="polite"></div>
+  </section>
+
+  <section class="card panel" style="margin-bottom:14px" aria-labelledby="annualTitle">
+    <div class="panel-head"><div><h2 id="annualTitle" class="panel-title">Annual performance</h2><div class="panel-sub">Sales, profit, and profit margin by year under the active segment, category, division, and shipping filters</div></div><span class="panel-tag">FULL YEAR</span></div>
+    <div id="annualChart" class="annual-grid" aria-live="polite"></div>
+  </section>
+
+  <section class="card panel" style="margin-bottom:14px" aria-labelledby="rankTitle">
+    <div class="panel-head rank-head"><div><h2 id="rankTitle" class="panel-title">Performance breakdown &amp; rankings</h2><div class="panel-sub" id="rankSubtitle">Rank by the selected year (latest year when All is selected); profit change is fixed to 2022–2023.</div></div>
+      <div class="rank-controls"><label><span class="visually-hidden">Breakdown dimension</span><select class="control" id="rankDimension" aria-label="Break down by dimension"><option value="subcategory">Product sub-category</option><option value="category">Product category</option><option value="division">Division</option><option value="district">District</option><option value="segment">Customer segment</option><option value="shipMode">Shipping mode</option></select></label><label><span class="visually-hidden">Ranking metric</span><select class="control" id="rankMetric" aria-label="Rank by metric"><option value="profit">Profit</option><option value="sales">Sales</option><option value="margin">Profit margin</option><option value="change">Profit change 2022–2023</option></select></label></div>
+    </div>
+    <div id="rankTable" class="table-wrap"></div>
   </section>
 
   <section class="grid">
@@ -131,11 +146,16 @@ button:focus-visible,select:focus-visible{outline:3px solid #48b9aa;outline-offs
   <div class="quality"><span class="quality-mark">i</span><span id="qualityNote"></span></div>
   <footer class="footer"><span id="footerSummary"></span><span>Currency display: MYR (user-confirmed); source currency is unspecified. Dashboard build: 5 Dec 2026.</span></footer>
 </main>
-<script src="./data.js?v=retail-enhanced-20261205"></script>
+<script src="./data.js?v=sales-performance-breakdowns-20261205"></script>
 <script>
 (function(){
   const D=window.SALES_DATA;
-  const yearEl=document.getElementById('year'), segmentEl=document.getElementById('segment'), categoryEl=document.getElementById('category');
+  const expand=(rows,keys)=>rows.map(a=>Object.fromEntries(keys.map((k,i)=>[k,a[i]])));
+  D.facts=expand(D.facts,['year','segment','category','division','district','shipMode','sales','profit','quantity','shippingCost','records']);
+  D.productFacts=expand(D.productFacts,['year','segment','category','division','shipMode','subcategory','sales','profit','quantity','shippingCost','records']);
+  D.monthFacts=expand(D.monthFacts,['year','month','segment','category','division','shipMode','sales','profit','quantity','shippingCost','records']);
+  D.discountFacts=expand(D.discountFacts,['year','segment','category','division','shipMode','discount','sales','profit','quantity','shippingCost','records']);
+  const yearEl=document.getElementById('year'), segmentEl=document.getElementById('segment'), categoryEl=document.getElementById('category'),divisionEl=document.getElementById('division'),shipModeEl=document.getElementById('shipMode');
   const fmt=new Intl.NumberFormat('en-MY',{style:'currency',currency:'MYR',minimumFractionDigits:2,maximumFractionDigits:2});
   const whole=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
   const compact=new Intl.NumberFormat('en-MY',{style:'currency',currency:'MYR',notation:'compact',maximumFractionDigits:1});
@@ -144,14 +164,14 @@ button:focus-visible,select:focus-visible{outline:3px solid #48b9aa;outline-offs
   function addOptions(el, values, label){
     el.innerHTML='<option value="all">All '+label+'</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
   }
-  const years=[...new Set(D.quarterly.map(r=>r.year))].sort((a,b)=>a-b);
-  addOptions(yearEl,years,'years');addOptions(segmentEl,D.segments,'segments');addOptions(categoryEl,D.categories,'categories');
+  const years=[...new Set(D.facts.map(r=>r.year))].sort((a,b)=>a-b);
+  addOptions(yearEl,years,'years');addOptions(segmentEl,D.segments,'segments');addOptions(categoryEl,D.categories,'categories');addOptions(divisionEl,D.divisions,'divisions');addOptions(shipModeEl,D.shipModes,'shipping modes');
   document.getElementById('subtitle').textContent=whole.format(D.summary.records)+' sales lines · '+D.summary.yearStart+'–'+D.summary.yearEnd+' · 12 reported months per year';
   document.getElementById('qualityNote').textContent='Data note: '+whole.format(D.summary.missingBaseMargin)+' rows have no Product Base Margin. That field is not used in these charts.';
   document.getElementById('footerSummary').textContent=whole.format(D.summary.records)+' sales lines · '+whole.format(D.summary.units)+' units · full-year comparisons through Dec';
 
-  function selected(){return{year:yearEl.value,segment:segmentEl.value,category:categoryEl.value};}
-  function matches(r,f){return(f.year==='all'||String(r.year)===f.year)&&(f.segment==='all'||r.segment===f.segment)&&(f.category==='all'||r.category===f.category);}
+  function selected(){return{year:yearEl.value,segment:segmentEl.value,category:categoryEl.value,division:divisionEl.value,shipMode:shipModeEl.value};}
+  function matches(r,f,ignoreYear){return(ignoreYear||f.year==='all'||String(r.year)===f.year)&&(f.segment==='all'||r.segment===f.segment)&&(f.category==='all'||r.category===f.category)&&(f.division==='all'||r.division===f.division)&&(f.shipMode==='all'||r.shipMode===f.shipMode);}
   function combine(rows,key){
     const m=new Map();for(const r of rows){const k=key(r);let x=m.get(k);if(!x){x={...r,sales:0,profit:0,quantity:0,shippingCost:0,records:0};m.set(k,x);}x.sales+=Number(r.sales)||0;x.profit+=Number(r.profit)||0;x.quantity+=Number(r.quantity)||0;x.shippingCost+=Number(r.shippingCost)||0;x.records+=Number(r.records)||0;}return [...m.values()];
   }
@@ -167,8 +187,23 @@ button:focus-visible,select:focus-visible{outline:3px solid #48b9aa;outline-offs
         '<div class="bar-track" aria-label="'+esc(r.value)+' sales '+fmt.format(r.sales)+'"><div class="bar-fill" style="width:'+width+'%"></div></div></div>';
     }).join('');
   }
+  function renderAnnual(f){
+    let rows=combine(D.facts.filter(r=>matches(r,f,true)),r=>r.year).sort((a,b)=>a.year-b.year);if(f.year!=='all')rows=rows.filter(r=>String(r.year)===f.year);
+    if(!rows.length){document.getElementById('annualChart').innerHTML='<div class="bar-empty">No matching annual data</div>';return;}
+    const max=Math.max(1,...rows.map(r=>r.sales));document.getElementById('annualChart').innerHTML=rows.map(r=>'<article class="annual-tile" aria-label="'+r.year+' sales '+fmt.format(r.sales)+', profit '+fmt.format(r.profit)+', profit margin '+(r.sales?100*r.profit/r.sales:0).toFixed(1)+' percent"><div class="annual-year">'+r.year+'</div><div class="annual-bar"><div class="annual-fill" style="width:'+Math.max(1,100*r.sales/max)+'%"></div></div><div class="annual-sales">'+fmt.format(r.sales)+' sales</div><div class="annual-meta">Profit '+fmt.format(r.profit)+' · Margin '+(r.sales?100*r.profit/r.sales:0).toFixed(1)+'%</div></article>').join('');
+  }
+  function renderRankings(f){
+    const dimension=document.getElementById('rankDimension').value,metric=document.getElementById('rankMetric').value,source=dimension==='subcategory'?D.productFacts:D.facts,baseYear=f.year==='all'?Math.max(...years):Number(f.year),filtered=source.filter(r=>matches(r,f,true));
+    const current=combine(filtered.filter(r=>r.year===baseYear),r=>r[dimension]),p22=combine(filtered.filter(r=>r.year===2022),r=>r[dimension]),p23=combine(filtered.filter(r=>r.year===2023),r=>r[dimension]);
+    const oldMap=new Map(p22.map(r=>[String(r[dimension]),r.profit])),newMap=new Map(p23.map(r=>[String(r[dimension]),r.profit]));
+    const rows=current.map(r=>({...r,name:r[dimension],margin:r.sales?r.profit/r.sales:0,change:(newMap.get(String(r[dimension]))||0)-(oldMap.get(String(r[dimension]))||0)}));
+    if(!rows.length){document.getElementById('rankTable').innerHTML='<div class="bar-empty">No matching breakdown data</div>';return;}
+    const measure=r=>metric==='sales'?r.sales:metric==='margin'?r.margin:metric==='change'?r.change:r.profit;rows.sort((a,b)=>measure(b)-measure(a));const scale=Math.max(1e-9,...rows.map(r=>Math.abs(measure(r))));
+    document.getElementById('rankSubtitle').textContent='Current values: '+baseYear+' · profit change compares full-year 2022 with full-year 2023 · filters apply to segment, category, division, and shipping mode.';
+    document.getElementById('rankTable').innerHTML='<table class="rank-table"><thead><tr><th>Rank</th><th>Dimension</th><th>Sales '+baseYear+'</th><th>Profit '+baseYear+'</th><th>Margin '+baseYear+'</th><th>Profit Δ 2022→2023</th></tr></thead><tbody>'+rows.map((r,i)=>{const v=measure(r),tone=r.change>=0?'rank-positive':'rank-negative';return '<tr><td>'+(i+1)+'</td><td class="rank-name">'+esc(r.name)+'<div class="rank-bar"><i style="width:'+Math.max(1,100*Math.abs(v)/scale)+'%;'+(v<0?'background:#d65b55':'')+'"></i></div></td><td>'+fmt.format(r.sales)+'</td><td>'+fmt.format(r.profit)+'</td><td>'+(100*r.margin).toFixed(1)+'%</td><td class="'+tone+'">'+fmt.format(r.change)+'</td></tr>';}).join('')+'</tbody></table>';
+  }
   function renderInsights(f,core){
-    const scoped=D.quarterly.filter(r=>(f.segment==='all'||r.segment===f.segment)&&(f.category==='all'||r.category===f.category));
+    const scoped=D.facts.filter(r=>matches(r,f,true));
     const annual=combine(scoped,r=>r.year).sort((a,b)=>a.year-b.year);
     const years=annual.map(r=>r.year);
     const targetYear=f.year==='all'?years[years.length-1]:Number(f.year);
@@ -195,7 +230,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #48b9aa;outline-offs
       const profitShare=totalProfit>0?' It generated '+(100*lead.profit/totalProfit).toFixed(1)+'% of filtered profit.':'';
       signals.push('<article class="card insight-card"><div class="insight-label">Leading sales category</div><div class="insight-value">'+esc(lead.category)+'</div><div class="insight-copy">'+share.toFixed(1)+'% of selected sales ('+fmt.format(lead.sales)+') at a '+margin.toFixed(1)+'% profit margin.'+profitShare+'</div><div class="insight-foot">Based on the current year, segment, and category filters</div></article>');
     }
-    const subRows=combine(D.subcategories.filter(r=>matches(r,f)),r=>r.value);
+    const subRows=combine(D.productFacts.filter(r=>matches(r,f)),r=>r.subcategory).map(r=>({...r,value:r.subcategory}));
     const loss=subRows.filter(r=>r.profit<0).sort((a,b)=>a.profit-b.profit)[0];
     const weakest=subRows.filter(r=>r.sales>0).sort((a,b)=>(a.profit/a.sales)-(b.profit/b.sales))[0];
     if(loss){
@@ -224,46 +259,48 @@ button:focus-visible,select:focus-visible{outline:3px solid #48b9aa;outline-offs
     return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Monthly '+(metric==='sales'?'sales':'profit')+' by year chart">'+ticks+lines+labels+'</svg>';
   }
   function renderShipping(f){
-    const rows=combine(D.shipCosts.filter(r=>matches(r,f)),r=>r.value).sort((a,b)=>b.shippingCost-a.shippingCost),totalSales=sum(rows,'sales');
+    const rows=combine(D.facts.filter(r=>matches(r,f)),r=>r.shipMode).map(r=>({...r,value:r.shipMode})).sort((a,b)=>b.shippingCost-a.shippingCost);
     if(!rows.length){document.getElementById('shippingChart').innerHTML='<div class="bar-empty">No matching records</div>';return;}
     const max=Math.max(1,...rows.map(r=>r.shippingCost));document.getElementById('shippingChart').innerHTML=rows.map(r=>'<div class="bar-row" title="'+esc(r.value)+' · Shipping '+fmt.format(r.shippingCost)+' · '+(r.sales?100*r.shippingCost/r.sales:0).toFixed(2)+'% of mode sales · Profit '+fmt.format(r.profit)+'"><div class="bar-info"><div class="bar-name">'+esc(r.value)+'</div><div class="bar-detail">Shipping '+fmt.format(r.shippingCost)+' · '+(r.sales?100*r.shippingCost/r.sales:0).toFixed(2)+'% of mode sales · Profit '+fmt.format(r.profit)+'</div></div><div class="bar-track"><div class="bar-fill" style="width:'+Math.max(1,100*r.shippingCost/max)+'%"></div></div></div>').join('');
   }
   function renderDiscounts(f){
-    let rows=combine(D.discounts.filter(r=>matches(r,f)),r=>r.discount).map(r=>({...r,rate:Number(r.discount)}));const rare=rows.filter(r=>r.records<5),common=rows.filter(r=>r.records>=5);if(rare.length){const other=combine(rare,()=> 'Other')[0];common.push({...other,rate:null});}rows=common.sort((a,b)=>a.rate===null?1:b.rate===null?-1:a.rate-b.rate);
+    let rows=combine(D.discountFacts.filter(r=>matches(r,f)),r=>r.discount).map(r=>({...r,rate:Number(r.discount)}));const rare=rows.filter(r=>r.records<5),common=rows.filter(r=>r.records>=5);if(rare.length){const other=combine(rare,()=> 'Other')[0];common.push({...other,rate:null});}rows=common.sort((a,b)=>a.rate===null?1:b.rate===null?-1:a.rate-b.rate);
     document.getElementById('discountChart').innerHTML=rows.length?'<table class="data-table"><thead><tr><th>Rate</th><th>Sales</th><th>Margin</th><th>Lines</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+(r.rate===null?'Other'+(r.records<5?' (&lt;5 lines)':''):(r.rate*100).toFixed(0)+'%')+'</td><td>'+fmt.format(r.sales)+'</td><td>'+(r.records<5?'—':(r.sales?100*r.profit/r.sales:0).toFixed(1)+'%')+'</td><td>'+whole.format(r.records)+'</td></tr>').join('')+'</tbody></table>':'<div class="bar-empty">No matching records</div>';
   }
   function update(){
     const f=selected();
-    const core=D.quarterly.filter(r=>matches(r,f));
+    const core=D.facts.filter(r=>matches(r,f));
     const totals={sales:sum(core,'sales'),profit:sum(core,'profit'),quantity:sum(core,'quantity'),records:sum(core,'records')};
     document.getElementById('salesKpi').textContent=fmt.format(totals.sales);
     document.getElementById('profitKpi').textContent=fmt.format(totals.profit);
     document.getElementById('marginKpi').textContent=(totals.sales?100*totals.profit/totals.sales:0).toFixed(1)+'%';
     document.getElementById('unitsKpi').textContent=whole.format(totals.quantity);
-    const pieces=[];if(f.year!=='all')pieces.push(f.year);if(f.segment!=='all')pieces.push(f.segment);if(f.category!=='all')pieces.push(f.category);
+    const pieces=[];if(f.year!=='all')pieces.push(f.year);if(f.segment!=='all')pieces.push(f.segment);if(f.category!=='all')pieces.push(f.category);if(f.division!=='all')pieces.push(f.division);if(f.shipMode!=='all')pieces.push(f.shipMode);
     document.getElementById('filterContext').textContent=whole.format(totals.records)+' lines'+(pieces.length?' · '+pieces.join(' / '):' · all records');
-    document.getElementById('trend').innerHTML=trendSvg(D.monthly.filter(r=>matches(r,f)));
+    document.getElementById('trend').innerHTML=trendSvg(D.monthFacts.filter(r=>matches(r,f)));
     renderInsights(f,core);
+    renderAnnual(f);renderRankings(f);
     renderBars('categoryChart',combine(core,r=>r.category).map(r=>({...r,value:r.category})));
     renderBars('segmentChart',combine(core,r=>r.segment).map(r=>({...r,value:r.segment})));
     const byFilter=list=>list.filter(r=>matches(r,f));
-    renderBars('divisionChart',combine(byFilter(D.divisions),r=>r.value),8);
-    renderBars('shipChart',combine(byFilter(D.shipModes),r=>r.value),6);
-    renderBars('subcategoryChart',combine(byFilter(D.subcategories),r=>r.value),7);
+    renderBars('divisionChart',combine(core,r=>r.division).map(r=>({...r,value:r.division})),8);
+    renderBars('shipChart',combine(core,r=>r.shipMode).map(r=>({...r,value:r.shipMode})),6);
+    renderBars('subcategoryChart',combine(byFilter(D.productFacts),r=>r.subcategory).map(r=>({...r,value:r.subcategory})),7);
     renderShipping(f);renderDiscounts(f);
   }
-  [yearEl,segmentEl,categoryEl].forEach(el=>el.addEventListener('change',update));
-  document.getElementById('reset').addEventListener('click',()=>{yearEl.value='all';segmentEl.value='all';categoryEl.value='all';update();});
+  [yearEl,segmentEl,categoryEl,divisionEl,shipModeEl].forEach(el=>el.addEventListener('change',update));
+  [document.getElementById('rankDimension'),document.getElementById('rankMetric')].forEach(el=>el.addEventListener('change',()=>renderRankings(selected())));
+  document.getElementById('reset').addEventListener('click',()=>{yearEl.value='all';segmentEl.value='all';categoryEl.value='all';divisionEl.value='all';shipModeEl.value='all';update();});
   document.getElementById('trendMetric').addEventListener('change',()=>update());
   document.getElementById('printPdf').addEventListener('click',()=>window.print());
   document.getElementById('exportCsv').addEventListener('click',()=>{
-    const f=selected(),monthly=combine(D.monthly.filter(r=>matches(r,f)),r=>r.year+'|'+r.month).sort((a,b)=>a.year-b.year||monthOrder.indexOf(a.month)-monthOrder.indexOf(b.month));
-    const byYear=(list,key)=>combine(list,r=>r.year+'|'+key(r));
-    const category=byYear(D.quarterly.filter(r=>matches(r,f)),r=>r.category),segments=byYear(D.quarterly.filter(r=>matches(r,f)),r=>r.segment),shipping=byYear(D.shipCosts.filter(r=>matches(r,f)),r=>r.value),discount=byYear(D.discounts.filter(r=>matches(r,f)),r=>r.discount);
+    const f=selected(),core=D.facts.filter(r=>matches(r,f)),products=D.productFacts.filter(r=>matches(r,f)),monthly=combine(D.monthFacts.filter(r=>matches(r,f)),r=>r.year+'|'+r.month).sort((a,b)=>a.year-b.year||monthOrder.indexOf(a.month)-monthOrder.indexOf(b.month));
+    const grouped=(rows,key)=>combine(rows,key);
+    const annual=grouped(D.facts.filter(r=>matches(r,f,true)),r=>r.year),category=grouped(core,r=>r.category),segments=grouped(core,r=>r.segment),divisions=grouped(core,r=>r.division),districts=grouped(core,r=>r.district),shipping=grouped(core,r=>r.shipMode),subcategories=grouped(products,r=>r.subcategory),discount=grouped(D.discountFacts.filter(r=>matches(r,f)),r=>r.discount);
     const lines=[['Section','Year','Dimension','Rate','Sales (MYR)','Profit (MYR)','Margin (%)','Units','Shipping Cost (MYR)','Records']];
     const add=(section,r,dimension,rate='')=>lines.push([section,r.year??'',dimension??'',rate,r.sales??'',r.profit??'',r.sales?100*r.profit/r.sales:'',r.quantity??'',r.shippingCost??'',r.records??'']);
-    monthly.forEach(r=>add('Monthly',r,r.month));category.forEach(r=>add('Category',r,r.category));segments.forEach(r=>add('Segment',r,r.segment));shipping.forEach(r=>add('Shipping mode',r,r.value));discount.forEach(r=>add('Discount',r,'',Number(r.discount)*100));
-    const csv=lines.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n'),blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='retail-sales-summary-'+(f.year==='all'?'all-years':f.year)+'.csv';a.click();URL.revokeObjectURL(url);
+    annual.forEach(r=>add('Annual performance',r,'All dimensions'));monthly.forEach(r=>add('Monthly',r,r.month));category.forEach(r=>add('Category',r,r.category));segments.forEach(r=>add('Segment',r,r.segment));divisions.forEach(r=>add('Division',r,r.division));districts.forEach(r=>add('District',r,r.district));shipping.forEach(r=>add('Shipping mode',r,r.shipMode));subcategories.forEach(r=>add('Product sub-category',r,r.subcategory));discount.forEach(r=>add('Discount',r,'',Number(r.discount)*100));
+    const csv=lines.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n'),blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='retail-sales-summary-'+(f.year==='all'?'all-years':f.year)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
   update();
 })();
