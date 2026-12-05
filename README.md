@@ -1,43 +1,43 @@
-﻿# Retail Sales & Profitability Dashboard
+# Retail Sales & Profitability Dashboard
 
-A static, interactive dashboard built from the supplied sales workbook. It runs in a browser with no build step or third-party JavaScript dependencies.
-
-## Open locally
-
-Open index.html in a web browser. Use the Year, Customer Segment, and Product Category filters to update the KPIs, quarterly trend, and breakdown charts.
+A static, interactive dashboard built from grouped summaries of the supplied sales workbook. It runs in a browser with no build step or third-party JavaScript dependencies.
 
 ## Live dashboard
 
-The published dashboard is available at https://jameshhh3.github.io/sales-pulse-dashboard/.
+https://jameshhh3.github.io/sales-pulse-dashboard/
 
-## Current dashboard features
+## Use
 
-- Filter-aware comparison of the latest selected year with the prior year, including sales growth and profit-margin movement.
-- Leading category contribution to selected sales and profit.
-- Largest loss-making product sub-category within the current filter selection.
-- Year, customer segment, and product category filters update all charts and headline figures.
-- Groups with fewer than five source lines in selected dimensions are combined into Other.
+Open `index.html` locally or visit the live link. Filter by year, customer segment, and product category. Choose Sales or Profit in the monthly trend. Export the currently filtered, aggregated tables to CSV or use Print / Save PDF. All 12 months are present in each source year, so year comparisons represent full years through December.
 
-## Suggested professional enhancements
+## Features
 
-1. Confirm the source currency and display it consistently in values, charts, and exports.
-2. Add sales and profit targets so performance can be compared with plan.
-3. Add monthly trends and seasonality, plus a year-to-date comparison.
-4. Add discount and shipping-cost diagnostics to help investigate low-margin products.
-5. Add downloadable CSV/PDF summaries and a clear last refreshed date.
-6. Add an accessible mobile review, keyboard navigation, and branded theme based on your company colors/logo.
+- KPI cards for sales, profit, profit margin, and units, displayed as MYR (RM) per user confirmation.
+- Filter-aware monthly sales or profit trend across 2020–2023.
+- Performance signals compare the selected year with its preceding year, plus category contribution and sub-category loss/margin watch.
+- Category, segment, division, shipping mode, and sub-category views.
+- Shipping-cost diagnostic by delivery mode, including freight as a share of sales.
+- Discount profile with observed sales, margin, and line counts; groups below five lines are combined into Other. Results are descriptive, not causal.
+- CSV export of filtered aggregates and browser print-to-PDF.
+- Responsive layout, keyboard focus styles, labelled controls, and chart descriptions.
 
-## Data and calculations
+## Data and calculation notes
 
 - Source: one worksheet, Raw Data, with 8,399 sales lines spanning 2020–2023.
-- Sales, Profit, and Units are sums from the source. Profit Margin is total Profit divided by total Sales.
-- Quarterly trend and filters use grouped values by Year, Quarter, Customer Segment, and Product Category.
-- Division, Shipping Mode, and Product Sub-Category summaries are grouped by Year, Customer Segment, and Product Category. Dimension values with fewer than five lines inside a group are rolled into **Other**.
+- Sales, Profit, Units, and Shipping Cost are sums from the source. Profit Margin is total Profit divided by total Sales. Freight share is Shipping Cost divided by Sales.
+- The source does not specify a currency. Amounts are displayed in MYR (RM) based on the user's instruction; this does not verify the source currency.
+- Discount comparisons describe observed values and do not imply that discount levels caused a change in profit or margin.
 - The dashboard package contains grouped summaries only. It excludes customer names, order IDs, age, gender, district, and individual product names.
-- The source does not specify a currency, so amounts display without a currency symbol.
 - 63 lines have no Product Base Margin; that field is not used in the dashboard.
+- Dashboard build date: 5 Dec 2026. This is the build date, not a source-data refresh timestamp.
+
+## Next inputs for a more tailored version
+
+- Annual sales and profit targets (and whether targets should be filtered by segment/category).
+- Company logo, preferred colors, and any brand font guidance.
 
 ## Files
 
-- index.html — dashboard interface and interactive charts.
-- data.js — grouped dashboard data derived from the workbook.
+- `index.html` — dashboard interface, metrics, and interactive charts.
+- `data.js` — grouped summaries derived from the workbook.
+
