@@ -1,4 +1,4 @@
-﻿# Sales Pulse: Retail Performance Dashboard
+﻿# Retail Sales & Profitability Dashboard
 
 A static, interactive dashboard built from the supplied sales workbook. It runs in a browser with no build step or third-party JavaScript dependencies.
 
