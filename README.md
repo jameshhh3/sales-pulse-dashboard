@@ -6,12 +6,26 @@ A static, interactive dashboard built from the supplied sales workbook. It runs 
 
 Open index.html in a web browser. Use the Year, Customer Segment, and Product Category filters to update the KPIs, quarterly trend, and breakdown charts.
 
-## GitHub Pages
+## Live dashboard
 
-1. Create a repository and add the contents of this folder to its root.
-2. In the repository settings, open **Pages**.
-3. Select **Deploy from a branch**, choose main and the root folder, then save.
-4. Open the Pages URL GitHub provides.
+The published dashboard is available at https://jameshhh3.github.io/sales-pulse-dashboard/.
+
+## Current dashboard features
+
+- Filter-aware comparison of the latest selected year with the prior year, including sales growth and profit-margin movement.
+- Leading category contribution to selected sales and profit.
+- Largest loss-making product sub-category within the current filter selection.
+- Year, customer segment, and product category filters update all charts and headline figures.
+- Groups with fewer than five source lines in selected dimensions are combined into Other.
+
+## Suggested professional enhancements
+
+1. Confirm the source currency and display it consistently in values, charts, and exports.
+2. Add sales and profit targets so performance can be compared with plan.
+3. Add monthly trends and seasonality, plus a year-to-date comparison.
+4. Add discount and shipping-cost diagnostics to help investigate low-margin products.
+5. Add downloadable CSV/PDF summaries and a clear last refreshed date.
+6. Add an accessible mobile review, keyboard navigation, and branded theme based on your company colors/logo.
 
 ## Data and calculations
 
