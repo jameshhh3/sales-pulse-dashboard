@@ -8,36 +8,37 @@ https://jameshhh3.github.io/sales-pulse-dashboard/
 
 ## Use
 
-Open `index.html` locally or visit the live link. Filter by year, customer segment, and product category. Choose Sales or Profit in the monthly trend. Export the currently filtered, aggregated tables to CSV or use Print / Save PDF. All 12 months are present in each source year, so year comparisons represent full years through December.
+Open `index.html` locally or visit the live link. Filter by year, customer segment, product category, division, and shipping mode. Choose Sales or Profit in the monthly trend. Use the annual performance panel and the dimension/metric selectors to explore rankings. The Profit Change ranking is fixed to full-year 2022 versus full-year 2023. Export the filtered, aggregated tables to CSV or use Print / Save PDF.
 
 ## Features
 
-- KPI cards for sales, profit, profit margin, and units, displayed as MYR (RM) per user confirmation.
-- Filter-aware monthly sales or profit trend across 2020–2023.
-- Performance signals compare the selected year with its preceding year, plus category contribution and sub-category loss/margin watch.
-- Category, segment, division, shipping mode, and sub-category views.
-- Shipping-cost diagnostic by delivery mode, including freight as a share of sales.
-- Discount profile with observed sales, margin, and line counts; groups below five lines are combined into Other. Results are descriptive, not causal.
+- Filter-aware KPI cards for sales, profit, margin, and units, displayed as MYR (RM) per user confirmation.
+- Annual sales, profit, and margin cards for 2020–2023.
+- Monthly Sales or Profit trend across all reported months.
+- Sortable breakdown rankings for product sub-category, product category, division, district, customer segment, and shipping mode. Metrics include sales, profit, profit margin, and 2022–2023 profit change.
+- Filter-aware category, segment, division, shipping mode, discount, and sub-category analysis.
+- Shipping-cost diagnostic by delivery mode, including freight cost as a share of that mode's sales.
 - CSV export of filtered aggregates and browser print-to-PDF.
 - Responsive layout, keyboard focus styles, labelled controls, and chart descriptions.
 
 ## Data and calculation notes
 
-- Source: one worksheet, Raw Data, with 8,399 sales lines spanning 2020–2023.
-- Sales, Profit, Units, and Shipping Cost are sums from the source. Profit Margin is total Profit divided by total Sales. Freight share is Shipping Cost divided by Sales.
+- Source: one worksheet, Raw Data, with 8,399 sales lines spanning 2020–2023 and 12 months per year.
+- Sales, Profit, Units, and Shipping Cost are sums from the source. Profit Margin is total Profit divided by total Sales. Freight share is Shipping Cost divided by sales for the same delivery mode.
 - The source does not specify a currency. Amounts are displayed in MYR (RM) based on the user's instruction; this does not verify the source currency.
-- Discount comparisons describe observed values and do not imply that discount levels caused a change in profit or margin.
-- The dashboard package contains grouped summaries only. It excludes customer names, order IDs, age, gender, district, and individual product names.
+- Profit change in the ranking view is the absolute difference between full-year 2023 profit and full-year 2022 profit, filtered to the current segment/category/division/shipping selection.
+- Discount comparisons are descriptive and do not imply that discount levels caused changes in profit or margin. Rare discount bands are combined; margins for groups with fewer than five lines are suppressed.
+- The dashboard package contains grouped summaries only. It excludes row/order IDs, customer names, age, gender, and individual product names. District is included only as a grouped business dimension.
 - 63 lines have no Product Base Margin; that field is not used in the dashboard.
 - Dashboard build date: 5 Dec 2026. This is the build date, not a source-data refresh timestamp.
 
-## Next inputs for a more tailored version
+## Inputs for further branding
 
-- Annual sales and profit targets (and whether targets should be filtered by segment/category).
+- Annual sales and profit targets (and whether targets should respond to segment/category filters).
 - Company logo, preferred colors, and any brand font guidance.
 
 ## Files
 
-- `index.html` — dashboard interface, metrics, and interactive charts.
-- `data.js` — grouped summaries derived from the workbook.
+- `index.html` — dashboard interface, metrics, filters, and interactive charts.
+- `data.js` — grouped summaries derived from the workbook; no customer or order identifiers.
 
