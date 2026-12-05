@@ -8,18 +8,19 @@ https://jameshhh3.github.io/sales-pulse-dashboard/
 
 ## Use
 
-Open `index.html` locally or visit the live link. Filter by year, customer segment, product category, division, and shipping mode. Choose Sales or Profit in the monthly trend. Use the annual performance panel and the dimension/metric selectors to explore rankings. The Profit Change ranking is fixed to full-year 2022 versus full-year 2023. Export the filtered, aggregated tables to CSV or use Print / Save PDF.
+Open `index.html` locally or visit the live link. Filter by year, customer segment, product category, division, and shipping mode. Choose Sales or Profit in the monthly trend. In Performance breakdown, select a dimension and ranking metric to update the ranked bar chart, sales-mix donut, and detailed table together. Profit Change is fixed to full-year 2022 versus full-year 2023. Export filtered, aggregated tables to CSV or use Print / Save PDF.
 
 ## Features
 
 - Filter-aware KPI cards for sales, profit, margin, and units, displayed as MYR (RM) per user confirmation.
-- Annual sales, profit, and margin cards for 2020–2023.
+- Annual sales, profit, and margin cards for 2020–2023, accented by a coordinated four-color year palette.
 - Monthly Sales or Profit trend across all reported months.
-- Sortable breakdown rankings for product sub-category, product category, division, district, customer segment, and shipping mode. Metrics include sales, profit, profit margin, and 2022–2023 profit change.
+- Interactive bar chart and sales-mix donut for the selected product sub-category, product category, division, district, customer segment, or shipping mode. Both visuals update with the dimension, metric, and dashboard filters.
+- Sortable breakdown table with sales, profit, profit margin, and 2022–2023 profit change for every group in the selected dimension.
 - Filter-aware category, segment, division, shipping mode, discount, and sub-category analysis.
 - Shipping-cost diagnostic by delivery mode, including freight cost as a share of that mode's sales.
 - CSV export of filtered aggregates and browser print-to-PDF.
-- Responsive layout, keyboard focus styles, labelled controls, and chart descriptions.
+- Responsive layout, coordinated colorful accents, keyboard focus styles, labelled controls, and chart descriptions.
 
 ## Data and calculation notes
 
