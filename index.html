@@ -1,11 +1,11 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b1220">
 <meta property="og:title" content="Retail Sales &amp; Profitability Dashboard">
-<meta property="og:description" content="Explore interactive retail sales, profit, margin, category, segment, and quarterly performance.">
+<meta property="og:description" content="Explore interactive retail sales, profit, monthly trends, discount profile, and delivery costs.">
 <meta property="og:type" content="website">
 <title>Retail Sales &amp; Profitability Dashboard</title>
 <style>
@@ -27,6 +27,8 @@ select{height:38px;border:1px solid #d8e0e8;background:#fff;color:var(--ink);bor
 .toolbar .context{margin-left:auto;color:var(--muted);font-size:12px;padding-bottom:8px}
 button{height:38px;border:1px solid #d8e0e8;background:#f8fafc;border-radius:8px;padding:0 13px;font:700 12px/1.4 system-ui,sans-serif;color:#405066;cursor:pointer}
 button:hover{background:#edf5f5;border-color:#a7d7d1}
+button:focus-visible,select:focus-visible{outline:3px solid #48b9aa;outline-offset:2px}
+.actions{display:flex;gap:8px}.control{height:34px;border:1px solid #d8e0e8;background:#fff;border-radius:8px;padding:0 9px;font:600 12px system-ui;color:#405066}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
 .kpi{padding:18px 19px;position:relative;overflow:hidden}.kpi:after{content:"";position:absolute;right:-17px;top:-24px;width:78px;height:78px;border-radius:50%;background:var(--tint,#edf8f6)}
@@ -41,6 +43,7 @@ button:hover{background:#edf5f5;border-color:#a7d7d1}
 .bar-info{min-width:0}.bar-name{font-weight:650;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar-detail{font-size:10px;color:#8995a6;margin-top:2px}
 .bar-track{height:9px;border-radius:99px;background:#eef2f6;overflow:hidden}.bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#0e9384,#56c7b6);min-width:2px}
 .bar-fill.negative{background:linear-gradient(90deg,#d65b55,#e69979)}
+.data-table{width:100%;border-collapse:collapse;font-size:11px;margin-top:6px}.data-table th,.data-table td{text-align:right;border-bottom:1px solid #edf1f5;padding:8px 6px;white-space:nowrap}.data-table th:first-child,.data-table td:first-child{text-align:left}.data-table th{color:#7a8798;font-weight:700}.table-wrap{overflow:auto;max-width:100%}.mini-note{font-size:10px;color:#8491a3;margin-top:9px}
 .bar-empty{padding:26px 8px;text-align:center;color:#8794a6;font-size:13px}
 .quality{display:flex;gap:11px;align-items:flex-start;margin-top:15px;padding:12px 13px;border:1px solid #f0e4cc;border-radius:10px;background:#fffaf1;color:#756044;font-size:11px}
 .quality-mark{font-weight:800;color:#c28128;font-size:15px;line-height:1}
@@ -48,6 +51,7 @@ button:hover{background:#edf5f5;border-color:#a7d7d1}
 .visually-hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:980px){.span-8,.span-4{grid-column:span 12}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.insight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.source-chip{display:none}}
 @media(max-width:620px){main{padding:24px 14px 30px}.hero{align-items:flex-start;flex-direction:column}.toolbar{gap:9px}.filter{flex:1;min-width:calc(50% - 6px)}.toolbar .context{order:5;width:100%;margin-left:0;padding:3px 0}.kpis{gap:9px}.insight-grid{grid-template-columns:1fr}.kpi{padding:14px}.kpi-value{font-size:21px}.grid{gap:10px}.panel{padding:15px 14px}.bar-row{grid-template-columns:minmax(88px,.9fr) minmax(90px,1.1fr);gap:10px}.footer{flex-direction:column;gap:5px}}
+@media print{body{background:#fff}.topbar{padding:12px 0;background:#0b1220!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}main{max-width:none;padding:14px 0}.toolbar button,.toolbar select,.toolbar .filter{display:none}.toolbar{padding:8px}.card{box-shadow:none;break-inside:avoid}.grid{gap:8px}.panel{padding:12px}.footer{margin-top:12px}.quality{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -70,6 +74,7 @@ button:hover{background:#edf5f5;border-color:#a7d7d1}
     <div class="filter"><label for="segment">CUSTOMER SEGMENT</label><select id="segment" aria-label="Filter by customer segment"></select></div>
     <div class="filter"><label for="category">PRODUCT CATEGORY</label><select id="category" aria-label="Filter by product category"></select></div>
     <button id="reset" type="button">Reset filters</button>
+    <div class="actions"><button id="exportCsv" type="button">Export CSV</button><button id="printPdf" type="button">Print / Save PDF</button></div>
     <div class="context" id="filterContext" aria-live="polite"></div>
   </section>
 
@@ -88,8 +93,8 @@ button:hover{background:#edf5f5;border-color:#a7d7d1}
   <section class="grid">
     <article class="card panel span-8">
       <div class="panel-head">
-        <div><h2 class="panel-title">Quarterly sales trend</h2><div class="panel-sub">Sales and profit change by quarter</div></div>
-        <div class="legend"><span><i class="swatch" style="background:#0e9384"></i>Sales</span><span><i class="swatch" style="background:#dc8a2b"></i>Profit</span></div>
+        <div><h2 class="panel-title">Monthly sales trend</h2><div class="panel-sub">Monthly sales by year · compare seasonality across the full reporting period</div></div>
+        <div style="display:flex;align-items:center;gap:10px"><div class="legend" id="trendLegend" aria-label="Year legend"></div><label class="visually-hidden" for="trendMetric">Trend metric</label><select class="control" id="trendMetric" aria-label="Choose monthly trend metric"><option value="sales">Sales</option><option value="profit">Profit</option></select></div>
       </div>
       <div id="trend"></div>
     </article>
@@ -100,6 +105,14 @@ button:hover{background:#edf5f5;border-color:#a7d7d1}
     <article class="card panel span-6">
       <div class="panel-head"><div><h2 class="panel-title">Customer segment</h2><div class="panel-sub">Compare sales across buying segments</div></div><span class="panel-tag">BY SEGMENT</span></div>
       <div id="segmentChart" class="bars"></div>
+    </article>
+    <article class="card panel span-6">
+      <div class="panel-head"><div><h2 class="panel-title">Shipping cost by mode</h2><div class="panel-sub">Freight spend and share of sales; profit shown for context</div></div><span class="panel-tag">COST DIAGNOSTIC</span></div>
+      <div id="shippingChart" class="bars"></div>
+    </article>
+    <article class="card panel span-6">
+      <div class="panel-head"><div><h2 class="panel-title">Discount profile</h2><div class="panel-sub">Observed discount rates, sales, margin, and line count</div></div><span class="panel-tag">DESCRIPTIVE</span></div>
+      <div id="discountChart" class="table-wrap"></div><div class="mini-note">Associations are descriptive; this view does not establish that discount levels caused margin changes. Groups with fewer than five lines are combined.</div>
     </article>
     <article class="card panel span-6">
       <div class="panel-head"><div><h2 class="panel-title">Division performance</h2><div class="panel-sub">Sales and profit by division</div></div><span class="panel-tag">BY DIVISION</span></div>
@@ -116,16 +129,16 @@ button:hover{background:#edf5f5;border-color:#a7d7d1}
   </section>
 
   <div class="quality"><span class="quality-mark">i</span><span id="qualityNote"></span></div>
-  <footer class="footer"><span id="footerSummary"></span><span>Currency was not specified in the source workbook; values are shown without a currency symbol.</span></footer>
+  <footer class="footer"><span id="footerSummary"></span><span>Currency display: MYR (user-confirmed); source currency is unspecified. Dashboard build: 5 Dec 2026.</span></footer>
 </main>
 <script src="./data.js"></script>
 <script>
 (function(){
   const D=window.SALES_DATA;
   const yearEl=document.getElementById('year'), segmentEl=document.getElementById('segment'), categoryEl=document.getElementById('category');
-  const fmt=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const fmt=new Intl.NumberFormat('en-MY',{style:'currency',currency:'MYR',minimumFractionDigits:2,maximumFractionDigits:2});
   const whole=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
-  const compact=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:1});
+  const compact=new Intl.NumberFormat('en-MY',{style:'currency',currency:'MYR',notation:'compact',maximumFractionDigits:1});
   const sum=(rows,key)=>rows.reduce((s,r)=>s+(Number(r[key])||0),0);
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function addOptions(el, values, label){
@@ -133,14 +146,14 @@ button:hover{background:#edf5f5;border-color:#a7d7d1}
   }
   const years=[...new Set(D.quarterly.map(r=>r.year))].sort((a,b)=>a-b);
   addOptions(yearEl,years,'years');addOptions(segmentEl,D.segments,'segments');addOptions(categoryEl,D.categories,'categories');
-  document.getElementById('subtitle').textContent=whole.format(D.summary.records)+' sales lines · '+D.summary.yearStart+'–'+D.summary.yearEnd;
+  document.getElementById('subtitle').textContent=whole.format(D.summary.records)+' sales lines · '+D.summary.yearStart+'–'+D.summary.yearEnd+' · 12 reported months per year';
   document.getElementById('qualityNote').textContent='Data note: '+whole.format(D.summary.missingBaseMargin)+' rows have no Product Base Margin. That field is not used in these charts.';
-  document.getElementById('footerSummary').textContent=whole.format(D.summary.records)+' sales lines · '+whole.format(D.summary.units)+' units in source workbook';
+  document.getElementById('footerSummary').textContent=whole.format(D.summary.records)+' sales lines · '+whole.format(D.summary.units)+' units · full-year comparisons through Dec';
 
   function selected(){return{year:yearEl.value,segment:segmentEl.value,category:categoryEl.value};}
   function matches(r,f){return(f.year==='all'||String(r.year)===f.year)&&(f.segment==='all'||r.segment===f.segment)&&(f.category==='all'||r.category===f.category);}
   function combine(rows,key){
-    const m=new Map();for(const r of rows){const k=key(r);let x=m.get(k);if(!x){x={...r,sales:0,profit:0,quantity:0,records:0};m.set(k,x);}x.sales+=Number(r.sales)||0;x.profit+=Number(r.profit)||0;x.quantity+=Number(r.quantity)||0;x.records+=Number(r.records)||0;}return [...m.values()];
+    const m=new Map();for(const r of rows){const k=key(r);let x=m.get(k);if(!x){x={...r,sales:0,profit:0,quantity:0,shippingCost:0,records:0};m.set(k,x);}x.sales+=Number(r.sales)||0;x.profit+=Number(r.profit)||0;x.quantity+=Number(r.quantity)||0;x.shippingCost+=Number(r.shippingCost)||0;x.records+=Number(r.records)||0;}return [...m.values()];
   }
   function renderBars(id,rows,limit){
     const el=document.getElementById(id);
@@ -196,32 +209,28 @@ button:hover{background:#edf5f5;border-color:#a7d7d1}
     document.getElementById('insights').innerHTML=signals.join('');
     document.getElementById('insightScope').textContent=(f.year==='all'?'Latest reported year vs prior year':f.year+' vs prior year')+(f.segment==='all'?'':' · '+f.segment)+(f.category==='all'?'':' · '+f.category)+'; all insights use the same filters where applicable.';
   }
+  const monthOrder=D.monthCoverage.months;
   function trendSvg(rows){
     if(!rows.length)return '<div class="chart-empty">No matching records</div>';
-    const sorted=combine(rows,r=>r.year+'|'+r.quarter).sort((a,b)=>a.year-b.year||String(a.quarter).localeCompare(String(b.quarter)));
-    const W=920,H=310,L=64,R=62,T=25,B=53,plotW=W-L-R,plotH=H-T-B;
-    const salesMax=Math.max(1,...sorted.map(r=>r.sales))*1.12;
-    const profits=sorted.map(r=>r.profit),pMin=Math.min(0,...profits),pMax=Math.max(1,...profits);
-    const x=i=>L+(i+.5)*plotW/sorted.length;
-    const ys=v=>T+plotH-(v/salesMax)*plotH;
-    const yp=v=>T+plotH-((v-pMin)/(pMax-pMin))*plotH;
-    const ticks=[0,1,2,3,4].map(i=>{
-      const yy=T+plotH-i*plotH/4,sv=salesMax*i/4,pv=pMin+(pMax-pMin)*i/4;
-      return '<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="#edf1f5"/>'+
-        '<text x="'+(L-10)+'" y="'+(yy+4)+'" text-anchor="end" font-size="10" fill="#8c98a8">'+compact.format(sv)+'</text>'+
-        '<text x="'+(W-R+10)+'" y="'+(yy+4)+'" font-size="10" fill="#8c98a8">'+compact.format(pv)+'</text>';
-    }).join('');
-    const step=plotW/sorted.length,barW=Math.min(26,Math.max(8,step*.42));
-    const bars=sorted.map((r,i)=>'<rect x="'+(x(i)-barW/2)+'" y="'+ys(r.sales)+'" width="'+barW+'" height="'+Math.max(1,T+plotH-ys(r.sales))+'" rx="4" fill="#d9f0ec"><title>'+esc(r.quarter+' '+r.year)+' · Sales '+fmt.format(r.sales)+' · Profit '+fmt.format(r.profit)+'</title></rect>').join('');
-    const salesPath=sorted.map((r,i)=>(i?'L':'M')+x(i)+' '+ys(r.sales)).join(' ');
-    const profitPath=sorted.map((r,i)=>(i?'L':'M')+x(i)+' '+yp(r.profit)).join(' ');
-    const points=sorted.map((r,i)=>'<circle cx="'+x(i)+'" cy="'+yp(r.profit)+'" r="3.5" fill="#dc8a2b" stroke="#fff" stroke-width="2"><title>'+esc(r.quarter+' '+r.year)+' · Profit '+fmt.format(r.profit)+'</title></circle>').join('');
-    const labels=sorted.map((r,i)=>'<text x="'+x(i)+'" y="'+(H-26)+'" text-anchor="middle" font-size="9.5" fill="#7e8b9d">'+esc(r.quarter)+(yearEl.value==='all'?' '+String(r.year).slice(-2):'')+'</text>').join('');
-    return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Quarterly sales and profit chart">'+
-      '<defs><linearGradient id="salesFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0e9384" stop-opacity=".16"/><stop offset="1" stop-color="#0e9384" stop-opacity="0"/></linearGradient></defs>'+
-      ticks+bars+'<path d="'+salesPath+'" fill="none" stroke="#0e9384" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>'+
-      '<path d="'+profitPath+'" fill="none" stroke="#dc8a2b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>'+points+labels+
-      '<text x="'+L+'" y="13" font-size="10" fill="#0e9384" font-weight="700">SALES</text><text x="'+(W-R-30)+'" y="13" font-size="10" fill="#dc8a2b" font-weight="700">PROFIT</text></svg>';
+    const years=[...new Set(rows.map(r=>r.year))].sort((a,b)=>a-b),metric=document.getElementById('trendMetric').value;
+    const series=years.map(y=>({year:y,values:monthOrder.map(m=>{const x=combine(rows.filter(r=>r.year===y&&r.month===m),()=>m)[0];return x?x[metric]:null;})}));
+    const W=920,H=310,L=64,R=20,T=26,B=48,plotW=W-L-R,plotH=H-T-B,all=series.flatMap(s=>s.values.filter(v=>v!==null)),max=Math.max(1,...all)*1.12;
+    const x=i=>L+i*plotW/(monthOrder.length-1),y=v=>T+plotH-(v/max)*plotH,palette=['#0e9384','#dc8a2b','#5476c8','#bc5b7a'];
+    const ticks=[0,1,2,3,4].map(i=>{const yy=T+plotH-i*plotH/4,v=max*i/4;return '<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="#edf1f5"/><text x="'+(L-9)+'" y="'+(yy+4)+'" text-anchor="end" font-size="10" fill="#8c98a8">'+compact.format(v)+'</text>';}).join('');
+    const lines=series.map((s,si)=>{let path='',points='';s.values.forEach((v,i)=>{if(v===null)return;path+=(path?'L':'M')+x(i)+' '+y(v)+' ';const hit=combine(rows.filter(r=>r.year===s.year&&r.month===monthOrder[i]),()=>i)[0];points+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="3.5" fill="'+palette[si%palette.length]+'"><title>'+s.year+' '+monthOrder[i]+' · '+(metric==='sales'?'Sales':'Profit')+' '+fmt.format(v)+' · '+(hit?whole.format(hit.records):0)+' lines</title></circle>';});return '<path d="'+path+'" fill="none" stroke="'+palette[si%palette.length]+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+points;}).join('');
+    const labels=monthOrder.map((m,i)=>'<text x="'+x(i)+'" y="'+(H-23)+'" text-anchor="middle" font-size="9.5" fill="#7e8b9d">'+m+'</text>').join('');
+    const legend=years.map((yr,i)=>'<span><i class="swatch" style="background:'+palette[i%palette.length]+'"></i>'+yr+'</span>').join('');
+    const host=document.getElementById('trendLegend');if(host)host.innerHTML=legend;
+    return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Monthly '+(metric==='sales'?'sales':'profit')+' by year chart">'+ticks+lines+labels+'</svg>';
+  }
+  function renderShipping(f){
+    const rows=combine(D.shipCosts.filter(r=>matches(r,f)),r=>r.value).sort((a,b)=>b.shippingCost-a.shippingCost),totalSales=sum(rows,'sales');
+    if(!rows.length){document.getElementById('shippingChart').innerHTML='<div class="bar-empty">No matching records</div>';return;}
+    const max=Math.max(1,...rows.map(r=>r.shippingCost));document.getElementById('shippingChart').innerHTML=rows.map(r=>'<div class="bar-row" title="'+esc(r.value)+' · Shipping '+fmt.format(r.shippingCost)+' · '+(totalSales?100*r.shippingCost/totalSales:0).toFixed(2)+'% of sales · Profit '+fmt.format(r.profit)+'"><div class="bar-info"><div class="bar-name">'+esc(r.value)+'</div><div class="bar-detail">Shipping '+fmt.format(r.shippingCost)+' · '+(totalSales?100*r.shippingCost/totalSales:0).toFixed(2)+'% of sales · Profit '+fmt.format(r.profit)+'</div></div><div class="bar-track"><div class="bar-fill" style="width:'+Math.max(1,100*r.shippingCost/max)+'%"></div></div></div>').join('');
+  }
+  function renderDiscounts(f){
+    let rows=combine(D.discounts.filter(r=>matches(r,f)),r=>r.discount).map(r=>({...r,rate:Number(r.discount)}));const rare=rows.filter(r=>r.records<5),common=rows.filter(r=>r.records>=5);if(rare.length){const other=combine(rare,()=> 'Other')[0];common.push({...other,rate:null});}rows=common.sort((a,b)=>a.rate===null?1:b.rate===null?-1:a.rate-b.rate);
+    document.getElementById('discountChart').innerHTML=rows.length?'<table class="data-table"><thead><tr><th>Rate</th><th>Sales</th><th>Margin</th><th>Lines</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+(r.rate===null?'Other':' '+(r.rate*100).toFixed(0)+'%')+'</td><td>'+fmt.format(r.sales)+'</td><td>'+(r.sales?100*r.profit/r.sales:0).toFixed(1)+'%</td><td>'+whole.format(r.records)+'</td></tr>').join('')+'</tbody></table>':'<div class="bar-empty">No matching records</div>';
   }
   function update(){
     const f=selected();
@@ -233,7 +242,7 @@ button:hover{background:#edf5f5;border-color:#a7d7d1}
     document.getElementById('unitsKpi').textContent=whole.format(totals.quantity);
     const pieces=[];if(f.year!=='all')pieces.push(f.year);if(f.segment!=='all')pieces.push(f.segment);if(f.category!=='all')pieces.push(f.category);
     document.getElementById('filterContext').textContent=whole.format(totals.records)+' lines'+(pieces.length?' · '+pieces.join(' / '):' · all records');
-    document.getElementById('trend').innerHTML=trendSvg(core);
+    document.getElementById('trend').innerHTML=trendSvg(D.monthly.filter(r=>matches(r,f)));
     renderInsights(f,core);
     renderBars('categoryChart',combine(core,r=>r.category).map(r=>({...r,value:r.category})));
     renderBars('segmentChart',combine(core,r=>r.segment).map(r=>({...r,value:r.segment})));
@@ -241,12 +250,25 @@ button:hover{background:#edf5f5;border-color:#a7d7d1}
     renderBars('divisionChart',combine(byFilter(D.divisions),r=>r.value),8);
     renderBars('shipChart',combine(byFilter(D.shipModes),r=>r.value),6);
     renderBars('subcategoryChart',combine(byFilter(D.subcategories),r=>r.value),7);
+    renderShipping(f);renderDiscounts(f);
   }
   [yearEl,segmentEl,categoryEl].forEach(el=>el.addEventListener('change',update));
   document.getElementById('reset').addEventListener('click',()=>{yearEl.value='all';segmentEl.value='all';categoryEl.value='all';update();});
+  document.getElementById('trendMetric').addEventListener('change',()=>update());
+  document.getElementById('printPdf').addEventListener('click',()=>window.print());
+  document.getElementById('exportCsv').addEventListener('click',()=>{
+    const f=selected(),monthly=combine(D.monthly.filter(r=>matches(r,f)),r=>r.year+'|'+r.month).sort((a,b)=>a.year-b.year||monthOrder.indexOf(a.month)-monthOrder.indexOf(b.month));
+    const byYear=(list,key)=>combine(list,r=>r.year+'|'+key(r));
+    const category=byYear(D.quarterly.filter(r=>matches(r,f)),r=>r.category),segments=byYear(D.quarterly.filter(r=>matches(r,f)),r=>r.segment),shipping=byYear(D.shipCosts.filter(r=>matches(r,f)),r=>r.value),discount=byYear(D.discounts.filter(r=>matches(r,f)),r=>r.discount);
+    const lines=[['Section','Year','Dimension','Rate','Sales (MYR)','Profit (MYR)','Margin (%)','Units','Shipping Cost (MYR)','Records']];
+    const add=(section,r,dimension,rate='')=>lines.push([section,r.year??'',dimension??'',rate,r.sales??'',r.profit??'',r.sales?100*r.profit/r.sales:'',r.quantity??'',r.shippingCost??'',r.records??'']);
+    monthly.forEach(r=>add('Monthly',r,r.month));category.forEach(r=>add('Category',r,r.category));segments.forEach(r=>add('Segment',r,r.segment));shipping.forEach(r=>add('Shipping mode',r,r.value));discount.forEach(r=>add('Discount',r,'',Number(r.discount)*100));
+    const csv=lines.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n'),blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='retail-sales-summary-'+(f.year==='all'?'all-years':f.year)+'.csv';a.click();URL.revokeObjectURL(url);
+  });
   update();
 })();
 </script>
 </body>
 </html>
+
 
