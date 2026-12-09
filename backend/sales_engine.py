@@ -107,7 +107,23 @@ def build_analysis_context(data, question):
         for row in month_rows:
             monthly_groups[(int(row[0]), str(row[1]))].append(row)
         monthly = []
-        for (year, month), grouped_rows in sorted(monthly_groups.items()):
+        def month_sort_key(item):
+            (year, month), _ = item
+            month_names = {
+                name.lower(): number
+                for number, name in enumerate(
+                    ["", "January", "February", "March", "April", "May", "June",
+                     "July", "August", "September", "October", "November", "December"]
+                )
+                if name
+            }
+            try:
+                month_number = int(month)
+            except ValueError:
+                month_number = month_names.get(month.lower(), 99)
+            return (year, month_number)
+
+        for (year, month), grouped_rows in sorted(monthly_groups.items(), key=month_sort_key):
             month_totals = {
                 "sales": round(sum(float(r[6]) for r in grouped_rows), 2),
                 "profit": round(sum(float(r[7]) for r in grouped_rows), 2),
