@@ -1,45 +1,25 @@
 # Retail Sales & Profitability Dashboard
 
-A static, interactive dashboard built from grouped summaries of the supplied sales workbook. It runs in a browser with no build step or third-party JavaScript dependencies.
+[Open the dashboard](https://jameshhh3.github.io/sales-pulse-dashboard/?v=43af20d) · [Open the sales assistant](https://jameshhh3.github.io/sales-pulse-dashboard/?v=43af20d#chat)
 
-## Live dashboard
+The MIS DATA summary covers 8,399 sales lines in 48 months from January 2020 through December 2023. The workbook was last modified on 5 December 2026. Amounts use MYR as the display currency.
 
-https://jameshhh3.github.io/sales-pulse-dashboard/
+## Explore the data
 
-## Use
+- Filter by year, customer segment, category, division or shipping mode. Reset restores the full selection.
+- Tap a month to compare years. Switch between sales, profit, margin and units. The sales mix legend applies the selected group as a filter.
+- Use Annual to compare sales, profit and margin. A dash means there is no comparable positive prior base for percentage growth.
+- Search rankings by product subcategory, category, division, district, customer segment or shipping mode. The All years setting includes the entire period. Profit change compares 2023 with 2022 and requires both years.
+- Export CSV saves summary tables for the main filters. Print / PDF uses the browser print dialog. WhatsApp opens a draft with dashboard metrics and a link that carries the selected filters. You choose the recipient and send the message.
 
-Open `index.html` locally or visit the live link. Filter by year, customer segment, product category, division, and shipping mode. Choose Sales or Profit in the monthly trend. In Performance breakdown, select a dimension and ranking metric to update the ranked bar chart, sales-mix donut, and detailed table together. Profit Change is fixed to full-year 2022 versus full-year 2023. Export filtered, aggregated tables to CSV or use Print / Save PDF.
+## Chat memory
 
-## Features
+The published assistant calculates answers in the browser. Try “Kuching sales in 2023” followed by “What about 2022?” Use **Set my name** to save a preferred name. **Questions** lets you search previous questions and resume conversations. **New chat** starts a separate conversation. **Clear history** removes the stored conversations for this dashboard in this browser after confirmation. Remove the saved name separately under **Edit name**.
 
-- Filter-aware KPI cards for sales, profit, margin, and units, displayed as MYR (RM) per user confirmation.
-- Annual sales, profit, and margin cards for 2020–2023, accented by a coordinated four-color year palette.
-- Monthly Sales or Profit trend across all reported months.
-- Interactive bar chart and sales-mix donut for the selected product sub-category, product category, division, district, customer segment, or shipping mode. Both visuals update with the dimension, metric, and dashboard filters.
-- Sortable breakdown table with sales, profit, profit margin, and 2022–2023 profit change for every group in the selected dimension.
-- Filter-aware category, segment, division, shipping mode, discount, and sub-category analysis.
-- Shipping-cost diagnostic by delivery mode, including freight cost as a share of that mode's sales.
-- CSV export of filtered aggregates and browser print-to-PDF.
-- Responsive layout, coordinated colorful accents, keyboard focus styles, labelled controls, and chart descriptions.
+The browser stores up to 500 exchanges. It does not sync them between devices, browsers, the local server or the public page. A shared device using the same browser profile can display the history. The public chatbot supports common sales questions and cannot look up individual customers or orders.
 
-## Data and calculation notes
+## Data notes
 
-- Source: one worksheet, Raw Data, with 8,399 sales lines spanning 2020–2023 and 12 months per year.
-- Sales, Profit, Units, and Shipping Cost are sums from the source. Profit Margin is total Profit divided by total Sales. Freight share is Shipping Cost divided by sales for the same delivery mode.
-- The source does not specify a currency. Amounts are displayed in MYR (RM) based on the user's instruction; this does not verify the source currency.
-- Profit change in the ranking view is the absolute difference between full-year 2023 profit and full-year 2022 profit, filtered to the current segment/category/division/shipping selection.
-- Discount comparisons are descriptive and do not imply that discount levels caused changes in profit or margin. Rare discount bands are combined; margins for groups with fewer than five lines are suppressed.
-- The dashboard package contains grouped summaries only. It excludes row/order IDs, customer names, age, gender, and individual product names. District is included only as a grouped business dimension.
-- 63 lines have no Product Base Margin; that field is not used in the dashboard.
-- Dashboard build date: 5 Dec 2026. This is the build date, not a source-data refresh timestamp.
+The public page reads a published snapshot in `data.js`. Four grouped tables cover geography, products, months and discounts. Each is a separate summary of the same source lines. Sum each measure within one table and calculate margin as total profit divided by total sales. The display currency follows the owner’s selection. Missing product base margins do not affect this calculation. All 12 months use the same abbreviations across charts and chat.
 
-## Inputs for further branding
-
-- Annual sales and profit targets (and whether targets should respond to segment/category filters).
-- Company logo, preferred colors, and any brand font guidance.
-
-## Files
-
-- `index.html` — dashboard interface, metrics, filters, and interactive charts.
-- `data.js` — grouped summaries derived from the workbook; no customer or order identifiers.
-
+Workbook changes on the owner's computer require a new published snapshot. No workbook, customer names, order identifiers, private keys or chat history are included in this release.
