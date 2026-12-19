@@ -216,6 +216,26 @@ body.chat-docked .mast-inner{flex-wrap:wrap}
 body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(100dvh - 40px)}
 }
 @media print{body.chat-docked main,body.chat-docked .mast{margin-right:0}}
+
+.chat-panel.chat-settings-viewing{grid-template-rows:auto minmax(0,1fr)}
+.chat-settings-viewing .chat-log,.chat-settings-viewing .chat-suggestions,.chat-settings-viewing .chat-form,.chat-settings-viewing .chat-note,.chat-settings-viewing .memory,.chat-settings-viewing #chatFilters{display:none}
+.chat-head-actions{gap:5px}
+#apiSettingsToggle{font-size:11px;padding:0 7px}
+.api-settings-view{min-height:0;overflow:auto;padding:15px 17px 20px;background:#f7f9fc;color:#27374a;font-size:13px;line-height:1.45}
+.api-settings-title{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:12px}
+.api-settings-title h2{font-size:16px;margin:0}.api-settings-view p{margin:8px 0}
+.api-settings-view label{display:block;margin-top:11px;font-weight:650}
+.api-settings-view select,.api-settings-view input{display:block;width:100%;height:38px;margin-top:4px;padding:0 9px;background:white;color:#122e45;border:1px solid #cdd8e4;border-radius:7px;font:inherit}
+.api-settings-view input:focus-visible{outline:2px solid #0e9384;outline-offset:2px}
+#apiActive{padding:8px 10px;background:#e8f5f1;border-radius:7px}
+#apiKeyNote,#apiDestination{color:#50637a;font-size:12px;overflow-wrap:anywhere}
+.api-settings-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.api-settings-actions button{height:34px;padding:0 9px}
+#apiSave{background:#0c726c;color:white;border-color:#0c726c}
+#apiRemove{color:#9b3334;background:white}
+#apiFeedback[data-state="error"],#apiLoadError{color:#9b3334}
+#apiFeedback[data-state="ok"]{color:#086459}
+@media(max-width:420px){.chat-head-actions button{padding-inline:6px;font-size:10px!important}.chat-head-actions .chat-close{width:26px}.api-settings-view{padding:12px}}
 </style>
 </head>
 <body>
@@ -318,11 +338,34 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
 <script src="./data.js?v=mis-20261219"></script>
 <button class="chat-launch" id="chatLaunch" type="button" aria-expanded="false" aria-controls="chatPanel">✦ Ask about your data</button>
 <section class="chat-panel" id="chatPanel" aria-label="Sales data assistant">
-  <header class="chat-head"><div><strong>Sales Data Assistant</strong><small><button type="button" id="profileLabel">Set my name</button></small></div><div class="chat-head-actions"><button class="chat-history-toggle" id="chatHistoryToggle" type="button" aria-expanded="false">Questions</button><button class="chat-close" id="chatClose" aria-label="Close chat" type="button">×</button></div></header>
+  <header class="chat-head"><div><strong>Sales Data Assistant</strong><small><button type="button" id="profileLabel">Set my name</button></small></div><div class="chat-head-actions"><button class="chat-history-toggle" id="apiSettingsToggle" type="button" aria-expanded="false" aria-controls="apiSettingsView">API settings</button><button class="chat-history-toggle" id="chatHistoryToggle" type="button" aria-expanded="false">Questions</button><button class="chat-close" id="chatClose" aria-label="Close chat" type="button">×</button></div></header>
   <div class="memory"><form id="nameForm" hidden><input id="nameInput" aria-label="Preferred name" placeholder="Your name" maxlength="48" required><button type="submit">Save</button><button type="button" id="cancelName">Cancel</button><button type="button" id="forgetName">Forget my name</button></form><span id="chatScope"></span><button id="newChat" type="button">New chat</button><button id="chatHistoryClear" type="button">Clear history</button></div>
   <div id="chatFilters" title="Explicit years or groups in a question override the dashboard filters"></div>
   <div class="chat-log" id="chatLog" role="log" aria-live="polite"><div class="chat-msg">Hi! Ask about sales, profit, margin, units, freight, or rankings. Try “Kuching and Sri Aman sales by year”.</div></div>
   <section class="chat-history-view" id="chatHistoryView" aria-label="Questions asked"><div class="chat-history-toolbar"><strong id="chatHistoryTitle">Question history</strong><button id="chatHistoryBack" type="button">Back to chat</button></div><input id="historySearch" aria-label="Search saved questions" type="search" placeholder="Search saved questions"><div class="chat-history-list" id="chatHistoryList"></div></section>
+  <section id="apiSettingsView" class="api-settings-view" aria-label="API settings" hidden>
+    <div class="api-settings-title"><h2>API settings</h2><button id="apiBack" type="button">Back to chat</button></div>
+    <div id="apiPublic" hidden>
+      <p>Start the dashboard on your Windows PC to add or manage API keys.</p>
+      <p><a href="http://127.0.0.1:4173/#api-settings" rel="noreferrer">Open local API settings</a></p>
+      <p>Run <strong>start-chatbot.cmd</strong> from your dashboard folder first.</p>
+    </div>
+    <form id="apiForm" autocomplete="off" hidden>
+      <p id="apiActive"></p>
+      <label for="apiProvider">Provider</label>
+      <select id="apiProvider"><option value="deepseek">DeepSeek</option><option value="gemini">Google Gemini</option><option value="openai">OpenAI</option><option value="custom">Custom OpenAI-compatible API</option><option value="off">Built-in answers only</option></select>
+      <div id="apiFields">
+        <div id="apiBaseField" hidden><label for="apiBase">API base URL</label><input id="apiBase" type="url" placeholder="https://provider.example/v1" maxlength="300"></div>
+        <label for="apiModel">Model ID</label><input id="apiModel" autocomplete="off" spellcheck="false" maxlength="150" required>
+        <label for="apiCredential">API key</label><input id="apiCredential" type="password" maxlength="2048" autocomplete="new-password" spellcheck="false" placeholder="Paste the complete API key">
+        <p id="apiKeyNote"></p>
+        <p id="apiDestination"></p>
+      </div>
+      <div class="api-settings-actions"><button id="apiProbe" type="button">Test connection</button><button id="apiSave" type="submit">Save and use</button><button id="apiRemove" type="button">Remove key</button></div>
+      <p id="apiFeedback" role="status" aria-live="polite"></p>
+    </form>
+    <p id="apiLoadError" role="status"></p>
+  </section>
   <div class="chat-suggestions"><button type="button" data-question="What were annual sales, profit, and margin?">Annual performance</button><button type="button" data-question="Sales and profit and margin and units by all divisions">All divisions</button><button type="button" data-question="Explain the last result">Explain last result</button></div>
   <form class="chat-form" id="chatForm"><label class="visually-hidden" for="chatInput">Ask a question about sales data</label><textarea id="chatInput" maxlength="1200" placeholder="Ask a question…" required></textarea><button id="chatSend" type="submit">Send</button></form>
   <div class="chat-note">Up to 500 questions and answers are saved here. Start a new chat to change topics.</div>
@@ -750,7 +793,7 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
     const closed=!chatPanel.classList.contains('open');
     chatPanel.classList.add('open');document.body.classList.add('chat-docked');requestAnimationFrame(drawTrend);chatLaunch.setAttribute('aria-expanded','true');
     if(closed)chatLog.scrollTop=chatLog.scrollHeight;
-    if(!historyView.classList.contains('open'))chatInput.focus({preventScroll:true});
+    if(apiView.hidden&&!historyView.classList.contains('open'))chatInput.focus({preventScroll:true});
   }
   window.addEventListener('storage',e=>{
     if((e.key===storedQuestionKey||e.key===null)&&!e.newValue){
@@ -758,6 +801,7 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
     }
   });
   function showHistory(show){
+    if(show)hideApi();
     historyView.classList.toggle('open',show);
     chatPanel.classList.toggle('chat-history-viewing',show);
     $('chatHistoryToggle').setAttribute('aria-expanded',String(show));
@@ -798,12 +842,105 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
   };
   $('chatHistoryToggle').onclick=()=>showHistory(!historyView.classList.contains('open'));
   $('chatHistoryBack').onclick=()=>showHistory(false);
-  function closeChat(){chatPanel.classList.remove('open');document.body.classList.remove('chat-docked');requestAnimationFrame(drawTrend);chatLaunch.setAttribute('aria-expanded','false');chatLaunch.focus();}
+  function closeChat(){hideApi();chatPanel.classList.remove('open');document.body.classList.remove('chat-docked');requestAnimationFrame(drawTrend);chatLaunch.setAttribute('aria-expanded','false');chatLaunch.focus();}
   chatLaunch.onclick=()=>chatPanel.classList.contains('open')?closeChat():openChat();
   $('chatClose').onclick=closeChat;
   chatPanel.onkeydown=e=>{if(e.key==='Escape')closeChat();};
   if(askedQuestions.length)restoreChat();
   chatScope.textContent=canRemember?'Memory on · Saved in this browser only':'Memory limited to this tab · Storage unavailable';
+  const apiView=$('apiSettingsView');
+  let apiStatus=null,apiBusy=false;
+  const apiLabels={deepseek:'DeepSeek',gemini:'Google Gemini',openai:'OpenAI',custom:'Custom OpenAI-compatible API',off:'Built-in answers only'};
+  async function apiRequest(suffix='',method='GET',input){
+    const response=await fetch('./api/settings'+suffix,{method,
+      ...(input?{headers:{'Content-Type':'application/json'},body:JSON.stringify(input)}:{}),
+      cache:'no-store',signal:AbortSignal.timeout(35000)});
+    let result;
+    try{result=await response.json();}
+    catch{throw new Error('Restart the local dashboard server to load API settings.');}
+    if(!response.ok)throw new Error(result.error||'The local server could not update API settings.');
+    return result;
+  }
+  function apiMessage(text,state=''){
+    $('apiFeedback').textContent=text;$('apiFeedback').dataset.state=state;
+  }
+  function updateApiDestination(){
+    const id=$('apiProvider').value;
+    const endpoint=id==='custom'?$('apiBase').value.trim():apiStatus?.providers[id]?.baseUrl;
+    $('apiDestination').textContent=endpoint?'Provider address · '+endpoint+' · Test sends a short request without sales data.':'Enter the base URL supplied by your API provider.';
+  }
+  function renderApi(id){
+    const p=apiStatus.providers[id];
+    const off=id==='off',custom=id==='custom';
+    $('apiProvider').value=id;
+    $('apiActive').textContent='Active · '+apiLabels[apiStatus.active]+(apiStatus.providers[apiStatus.active]?.model?' · '+apiStatus.providers[apiStatus.active].model:'');
+    $('apiFields').hidden=off;
+    $('apiBaseField').hidden=!custom;
+    $('apiBase').disabled=!custom;$('apiBase').required=custom;
+    $('apiBase').value=custom?p.baseUrl:'';
+    $('apiModel').disabled=off;$('apiModel').value=p?.model||'';
+    $('apiCredential').disabled=off;$('apiCredential').value='';
+    $('apiCredential').placeholder=p?.hasKey?'Leave blank to keep the current key':'Paste the complete API key';
+    $('apiKeyNote').textContent=p?.hasKey?(p.stored?'Key saved for this Windows account.':'Using the existing server key.'):'Keys entered here are encrypted by Windows and saved on this PC.';
+    $('apiProbe').hidden=off;$('apiRemove').hidden=off||!p?.hasKey;
+    updateApiDestination();
+  }
+  function hideApi(){
+    apiView.hidden=true;
+    chatPanel.classList.remove('chat-settings-viewing');
+    $('apiSettingsToggle').setAttribute('aria-expanded','false');
+    $('apiCredential').value='';
+  }
+  async function showApi(){
+    if(!apiView.hidden){hideApi();chatInput.focus();return;}
+    if(historyView.classList.contains('open'))showHistory(false);
+    apiView.hidden=false;chatPanel.classList.add('chat-settings-viewing');
+    $('apiSettingsToggle').setAttribute('aria-expanded','true');
+    $('apiBack').focus();
+    $('apiPublic').hidden=localAI;$('apiForm').hidden=true;
+    if(!localAI)return;
+    $('apiLoadError').textContent='Loading API settings…';
+    try{
+      apiStatus=await apiRequest();
+      renderApi(apiStatus.active);
+      apiMessage('');
+      $('apiForm').hidden=false;$('apiLoadError').textContent='';
+    }catch(error){$('apiLoadError').textContent=error.message;}
+  }
+  async function submitApi(action){
+    if(apiBusy || (action!=='remove'&&!$('apiForm').reportValidity()))return;
+    const provider=$('apiProvider').value;
+    if(action==='remove'&&!confirm('Remove this key from the chatbot? If it is active, the chatbot will use built-in answers.'))return;
+    const input={provider,model:$('apiModel').value,baseUrl:$('apiBase').value,key:$('apiCredential').value};
+    if(action==='remove'){delete input.key;}
+    const controls=[$('apiProvider'),$('apiModel'),$('apiBase'),$('apiCredential'),$('apiProbe'),$('apiSave'),$('apiRemove')];
+    const disabled=controls.map(el=>el.disabled);
+    apiBusy=true;controls.forEach(el=>el.disabled=true);
+    apiMessage(action==='test'?'Testing the selected model…':'Updating API settings…');
+    try{
+      const suffix=action==='save'?'':'/'+action;
+      const result=await apiRequest(suffix,'POST',input);
+      if(action==='test')apiMessage(result.label+' responded using '+result.model+'.','ok');
+      else{
+        apiStatus=result;renderApi(provider);
+        apiMessage(action==='remove'?'Key removed from this chatbot.':apiLabels[result.active]+' is active.','ok');
+      }
+    }catch(error){apiMessage(error.message,'error');}
+    finally{
+      apiBusy=false;
+      controls.forEach((el,i)=>el.disabled=disabled[i]);
+      if($('apiProvider').value==='off'){
+        $('apiModel').disabled=true;$('apiCredential').disabled=true;
+      }
+    }
+  }
+  $('apiSettingsToggle').onclick=showApi;
+  $('apiBack').onclick=()=>{hideApi();chatInput.focus();};
+  $('apiProvider').onchange=()=>{renderApi($('apiProvider').value);apiMessage('');};
+  $('apiBase').oninput=updateApiDestination;
+  $('apiForm').onsubmit=e=>{e.preventDefault();submitApi('save');};
+  $('apiProbe').onclick=()=>submitApi('test');
+  $('apiRemove').onclick=()=>submitApi('remove');
   const measuresRx=/\b(?:profit margins?|margins?|profits?|sales?|revenue|units?|quantity|freight|shipping cost|records?)\b/g;
   const timeRx=/\b(?:20\d\d|annual|annually|yearly|all years|by year|each year|per year)\b/g;
   const monthRx=/\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/g;
@@ -863,14 +1000,14 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
         const response=await fetch('./api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,history:previous?history:[],filters}),signal:AbortSignal.timeout(45000)});
         const result=await response.json();
         if(!response.ok){
-          pending.textContent=(result.code==='credits'?'The AI provider reports insufficient balance. ':result.code==='busy'?'The AI provider is temporarily limiting requests. ':result.code==='gemini_auth'?'Google Gemini could not authorize this request. ':result.code==='deepseek_auth'?'DeepSeek could not authorize this request. ':'AI is unavailable. ')+'Built-in answers still work. '+help;
+          pending.textContent=(result.error||'AI is temporarily unavailable.')+' Built-in answers still work. '+help;
           return;
         }
-        answer=result.answer;source=result.provider==='deepseek'?'DeepSeek · Dashboard data':result.provider==='gemini'?'Google Gemini · Dashboard data':'AI assistant';
+        answer=result.answer;source=result.providerLabel?result.providerLabel+' · Dashboard data':'AI assistant';
       }
       pending.textContent=answer?source+'\n'+answer:'I couldn’t match that question. '+help;
       entry.context=!!answer&&!reminder&&!explanation&&!divisionAnswer&&source==='Dashboard data'&&answer.includes(' · ')&&!answer.startsWith('No data');
-      if((source==='AI assistant'||source.startsWith('Google Gemini')||source.startsWith('DeepSeek'))&&answer)entry.context=true;
+      if(!reminder&&!explanation&&answer&&source!=='Dashboard data')entry.context=true;
     }catch{
       pending.textContent=(localAI?'AI is unavailable. ':'')+help;
     }finally{
@@ -881,8 +1018,12 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
     }
   };
   chatInput.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('chatForm').requestSubmit();}};
-  if(location.hash==='#chat')openChat();
-  window.addEventListener('hashchange',()=>{if(location.hash==='#chat')openChat();});
+  function chatFromHash(){
+    if(location.hash==='#chat'||location.hash==='#api-settings')openChat();
+    if(location.hash==='#api-settings'&&apiView.hidden)showApi();
+  }
+  chatFromHash();
+  window.addEventListener('hashchange',chatFromHash);
   function matches(r,f,ignoreYear){return(ignoreYear||f.year==='all'||String(r.year)===f.year)&&(f.segment==='all'||r.segment===f.segment)&&(f.category==='all'||r.category===f.category)&&(f.division==='all'||r.division===f.division)&&(f.shipMode==='all'||r.shipMode===f.shipMode);}
   function combine(rows,key){
     const m=new Map();for(const r of rows){const k=key(r);let x=m.get(k);if(!x){x={...r,sales:0,profit:0,quantity:0,shippingCost:0,records:0};m.set(k,x);}x.sales+=Number(r.sales)||0;x.profit+=Number(r.profit)||0;x.quantity+=Number(r.quantity)||0;x.shippingCost+=Number(r.shippingCost)||0;x.records+=Number(r.records)||0;}return [...m.values()];
@@ -1139,7 +1280,7 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
   }
   $('share').onclick=()=>{
     const link=new URL(publicUrl);
-    link.searchParams.set('v','divisions-aligned');
+    link.searchParams.set('v','api-settings');
     for(const key of shareKeys)if($(key).selectedIndex>0)link.searchParams.set(key,$(key).value);
     const message=['Retail Sales & Profitability Dashboard',$('filterContext').textContent,'Sales '+$('salesKpi').textContent+' · Profit '+$('profitKpi').textContent+' · Margin '+$('marginKpi').textContent,'Published dashboard',link.href].join('\n');
     window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
