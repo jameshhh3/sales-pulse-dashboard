@@ -662,6 +662,7 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
         if(entry.explanationBasis){
           const basis=entry.explanationBasis;
           const scope=basis.query?explanationScopeFromQuery(basis.query):captureSalesScope(basis.question,basis.filters||filters);
+          if(scope&&basis.metric)scope.metric=basis.metric;
           if(scope)return {scope,basis};
         }
         const plan=Array.isArray(entry.queryScopes)&&entry.queryScopes.length===1?entry.queryScopes[0]:null;
@@ -683,8 +684,8 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
 
     const direct=prompt
       .replace(/\b(?:what (?:is|was) the reason(?: for)?|what drove|what caused|why|explain|reasons?)\b/g,' ')
-      .replace(/\b(?:so low|too low|so high|too high|better|worse|than|lower|higher|lowest|highest|low|high|poor|weak|strong|went down|went up|down|up|dropped|fell|fall|falls|declined|rose|grew|increased|decreased|decline|drop|increase|decrease|growth)\b/g,' ')
-      .replace(/\b(?:it|that|this|please|pls|and|so|is|was|the|did)\b/g,' ').replace(/\s+/g,' ').trim();
+      .replace(/\b(?:so low|too low|so high|too high|better|worse|than|lower|higher|lowest|highest|low|high|poor|weak|strong|went down|went up|down|up|dropped|fell|fall|falls|falling|declined|rose|rise|grew|increased|increasing|decreased|decline|drop|increase|decrease|growth)\b/g,' ')
+      .replace(/\b(?:it|that|this|please|pls|and|but|while|despite|even though|so|are|is|was|the|did)\b/g,' ').replace(/\s+/g,' ').trim();
     if(!direct||/^(?:last|previous)?\s*(?:result|answer|number|more|detail|details|further)$/.test(direct))return resolveExplanation('Explain the last result',previous,filters);
     const hasGroup=Object.values(choices).some(values=>values.some(v=>contains(direct,v)));
     const prior=previous.find(e=>e.context&&!e.explanation);
@@ -692,7 +693,10 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
     const sourceFilters=contextual?prior.filters||filters:filters;
     const sourceQuestion=contextual?recall('What about '+direct,prior):direct;
     const scope=captureSalesScope(sourceQuestion,sourceFilters);
-    return scope?{scope,basis:{question:sourceQuestion,filters:sourceFilters,focus:prompt}}:null;
+    if(scope&&/\b(?:sales|revenue)\b/.test(direct)&&/\bprofit\b/.test(direct)&&/\b(?:but|while|despite|even though)\b/.test(prompt)){
+      scope.metric='profit';
+    }
+    return scope?{scope,basis:{question:sourceQuestion,filters:sourceFilters,focus:prompt,metric:scope.metric}}:null;
   }
 
   function explainSales(question, previous, filters, entry){
@@ -704,13 +708,13 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
     const deeper=revisionPrompt.test(request);
     const prompt=deeper?basis.focus||request:request;
     const {active,named,selectedYears,table,rows,dimension,ranked,metric}=scope;
-    const labels={sales:'Sales',profit:'Profit',margin:'Profit margin',quantity:'Units',shippingCost:'Shipping cost',records:'Sales lines'};
+    const labels={sales:'Sales',profit:'Reported profit',margin:'Realized margin',quantity:'Units',shippingCost:'Recorded shipping field',records:'Sales lines'};
     const labelsForGroup=(key,v)=>key==='discount'?(v==='Other'?'Other discounts':(Number(v)*100).toFixed(0)+'% discount'):String(v);
     const groupField=labels[metric]||'Sales';
     const show=(value,key=metric)=>display(value,key==='records'?'quantity':key);
     const signed=(value,key)=>((value>0?'+':'')+show(value,key));
     const wantsDecline=/\b(?:fell|fall|falls|dropped|declined|decreased|went down|drop|decline|decrease)\b/.test(prompt);
-    const wantsIncrease=/\b(?:rose|increased|grew|went up|increase|growth)\b/.test(prompt);
+    const wantsIncrease=/\b(?:rose|rise|increased|grew|went up|increase|growth)\b/.test(prompt);
     const wantsHigh=/\b(?:high|higher|highest|strong)\b/.test(prompt);
     const wantsTime=wantsDecline||wantsIncrease||/\b(?:year over year|yoy|over time)\b/.test(prompt);
     const total=list=>combine(list,()=>0)[0];
@@ -765,45 +769,77 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
     if(!Number.isFinite(now)||!Number.isFinite(before))return 'There are no comparable records for these groups and periods. Select a wider period or clear a filter.';
     entry.explanationBasis=basis;
     const delta=now-before;
-    const change=metric==='margin'?Math.abs(delta).toFixed(1)+' percentage points':show(Math.abs(delta));
-    const relative=before>0&&metric!=='margin'?' ('+percent(Math.abs(delta)/before*100)+')':'';
+    const change=metric==='margin'?Math.abs(delta).toFixed(2)+' percentage points':show(Math.abs(delta));
+    const relative=before>0&&metric!=='margin'?' ('+(Math.abs(delta)/before*100).toFixed(2)+'%)':'';
     const scopeLabel=Object.entries(active).filter(([key])=>key!==comparisonKey).flatMap(([,values])=>values);
     const amount=subjectLabel+' recorded '+show(now)+' in '+groupField.toLowerCase()+'. '+baselineLabel+' recorded '+show(before)+'.';
-    const answer=[(usesDashboard?'Current dashboard · ':'')+period+(scopeLabel.length?' · '+scopeLabel.join(' · '):''),'Result',amount,
+    const answer=[(usesDashboard?'Current dashboard · ':'')+period+(scopeLabel.length?' · '+scopeLabel.join(' · '):''),
+      'Result',amount,
       delta===0?'The two values are equal.':subjectLabel+' was '+change+' '+(delta<0?'lower':'higher')+relative+'.'];
+    const realized=r=>r.sales>0?(100*r.profit/r.sales).toFixed(2)+'%':'Unavailable';
+    answer.push('\nEvidence · '+subjectLabel+' compared with '+baselineLabel,
+      ...[[subjectLabel,subject],[baselineLabel,baseline]].map(([name,r])=>'• '+name+' · Sales '+show(r.sales,'sales')+' · Reported profit '+show(r.profit,'profit')+
+      ' · Realized margin '+realized(r)+' · '+whole.format(r.quantity)+' units · '+whole.format(r.records)+' lines'));
     if(comparisonKey){
       const inScope=total(cohort);
       const rank=cohort.findIndex(r=>r===subject)+1;
       answer.push(subjectLabel+' placed '+rank+' of '+cohort.length+' by '+groupField.toLowerCase()+'.');
-      if(inScope.sales>0)answer.push('It contributed '+percent(subject.sales/inScope.sales*100)+' of sales across these groups, with '+show(subject.profit,'profit')+' profit and a '+percent(margin(subject))+' margin.');
+      if(inScope.sales>0)answer.push('It contributed '+percent(subject.sales/inScope.sales*100)+' of sales across these groups.');
+    }
+    if(['division','district'].includes(comparisonKey)&&['profit','margin'].includes(metric)&&subject.sales>0){
+      const companyRows=table.filter(r=>selectedYears.includes(r.year)&&eligible(r,comparisonKey));
+      const benchmark=total(companyRows);
+      const companyCategories=new Map(combine(companyRows,r=>r.category).map(r=>[r.category,r]));
+      const focusCategories=combine(companyRows.filter(r=>r[comparisonKey]===subject[comparisonKey]),r=>r.category);
+      if(benchmark?.sales>0&&focusCategories.every(r=>companyCategories.get(r.category)?.sales>0)){
+        const weighted=focusCategories.reduce((value,r)=>value+r.sales/subject.sales*margin(companyCategories.get(r.category)),0);
+        const pp=value=>(value>0?'+':'')+value.toFixed(2)+' pp';
+        answer.push('\nPooled geography benchmark','The comparison pool’s realized margin was '+realized(benchmark)+
+          '. At its category margins, '+subjectLabel+'’s sales mix would yield '+weighted.toFixed(2)+'%. Mix contributed '+
+          pp(weighted-margin(benchmark))+' and the within-category gap contributed '+pp(margin(subject)-weighted)+'.');
+      }
     }
 
     if(metric==='sales'&&subject.quantity&&baseline.quantity){
       const unitNow=subject.sales/subject.quantity,unitBefore=baseline.sales/baseline.quantity;
-      const volume=(subject.quantity-baseline.quantity)*(unitNow+unitBefore)/2;
-      const rate=(unitNow-unitBefore)*(subject.quantity+baseline.quantity)/2;
-      answer.push('\nWhat drove the sales gap',
-        '• Units: '+whole.format(subject.quantity)+' vs '+whole.format(baseline.quantity)+' ('+signed(subject.quantity-baseline.quantity,'quantity')+'). At the average sales value per unit of the two groups, this contributed '+signed(volume,'sales')+'.',
-        '• Sales per unit: '+show(unitNow,'sales')+' vs '+show(unitBefore,'sales')+'. At the average volume of the two groups, this contributed '+signed(rate,'sales')+'.',
-        'The two effects add up to '+signed(delta,'sales')+'.');
+      const volume=(subject.quantity-baseline.quantity)*unitBefore;
+      const rate=(unitNow-unitBefore)*subject.quantity;
+      answer.push('\nMeasured sales drivers',
+        '• Unit volume: '+whole.format(baseline.quantity)+' → '+whole.format(subject.quantity)+'. At the baseline sales per unit, the volume effect was '+signed(volume,'sales')+'.',
+        '• Realized sales per unit: '+show(unitBefore,'sales')+' → '+show(unitNow,'sales')+'. At the comparison volume, the sales value and mix effect was '+signed(rate,'sales')+'.',
+        'Total sales change before rounding '+signed(delta,'sales')+'.');
       if(Math.abs(rate)>Math.abs(volume))answer.push('Sales per unit accounted for the larger effect.');
       if(Math.abs(volume)>Math.abs(rate))answer.push('Unit volume accounted for the larger effect.');
-      if(baseline.sales&&subject.sales)answer.push('Profit was '+show(subject.profit,'profit')+' at '+percent(margin(subject))+' margin, compared with '+show(baseline.profit,'profit')+' at '+percent(margin(baseline))+'.');
-    }else if(metric==='profit'&&subject.sales&&baseline.sales){
+    }else if(metric==='profit'&&subject.sales>0&&baseline.sales>0){
       const ma=subject.profit/subject.sales,mb=baseline.profit/baseline.sales;
-      const revenueEffect=(subject.sales-baseline.sales)*(ma+mb)/2;
-      const marginEffect=(ma-mb)*(subject.sales+baseline.sales)/2;
-      answer.push('\nWhat drove the profit gap',
-        '• Sales moved from '+show(baseline.sales,'sales')+' to '+show(subject.sales,'sales')+'. The sales effect was '+signed(revenueEffect,'profit')+'.',
-        '• Margin moved from '+percent(mb*100)+' to '+percent(ma*100)+'. The margin effect was '+signed(marginEffect,'profit')+'.',
-        'Using the average margin and the average sales base, these effects add up to '+signed(delta,'profit')+'.');
+      const salesDelta=subject.sales-baseline.sales;
+      const revenueEffect=salesDelta*mb;
+      const marginEffect=(ma-mb)*subject.sales;
+      const pp=value=>(value>0?'+':'')+value.toFixed(2)+' pp';
+      answer.push('\nMeasured profit drivers',
+        '• Sales-scale effect '+signed(revenueEffect,'profit')+'. Sales changed by '+signed(salesDelta,'sales')+' ('+(salesDelta/baseline.sales*100).toFixed(2)+'%) at the baseline margin.',
+        '• Margin effect '+signed(marginEffect,'profit')+'. Realized margin moved from '+realized(baseline)+' to '+realized(subject)+' ('+pp((ma-mb)*100)+').',
+        'Total profit change before rounding '+signed(delta,'profit')+'.');
       if(Math.abs(marginEffect)>Math.abs(revenueEffect))answer.push('The change in margin accounted for the larger effect.');
       if(Math.abs(revenueEffect)>Math.abs(marginEffect))answer.push('The change in sales accounted for the larger effect.');
+      if(periodRows.length){
+        const a=new Map(combine(periodRows.filter(r=>String(r.year)===baselineLabel),r=>r.category).map(r=>[r.category,r]));
+        const b=new Map(combine(periodRows.filter(r=>String(r.year)===subjectLabel),r=>r.category).map(r=>[r.category,r]));
+        if(a.size>1&&a.size===b.size&&[...a].every(([key,r])=>r.sales>0&&b.get(key)?.sales>0)){
+          let mix=0,within=0;
+          for(const [category,prior] of a){
+            const current=b.get(category),priorShare=prior.sales/baseline.sales,currentShare=current.sales/subject.sales;
+            mix+=(currentShare-priorShare)*(prior.profit/prior.sales);
+            within+=currentShare*(current.profit/current.sales-prior.profit/prior.sales);
+          }
+          answer.push('• Category mix '+pp(mix*100)+' and within-category margin '+pp(within*100)+' explain the movement in realized margin.');
+        }
+      }
     }else if(metric==='margin'){
       answer.push('\nWhat the margin reflects','• '+subjectLabel+' earned '+show(subject.profit,'profit')+' on '+show(subject.sales,'sales')+' sales.',
         '• '+baselineLabel+' earned '+show(baseline.profit,'profit')+' on '+show(baseline.sales,'sales')+' sales. Margin is profit divided by sales.');
     }else if(metric==='shippingCost'&&subject.sales&&baseline.sales){
-      answer.push('\nShipping burden','Shipping cost was '+percent(100*subject.shippingCost/subject.sales)+' of sales for '+subjectLabel+' and '+percent(100*baseline.shippingCost/baseline.sales)+' for '+baselineLabel+'.');
+      answer.push('\nRecorded shipping field','The line averages were '+show(subject.shippingCost/subject.records,'shippingCost')+' for '+subjectLabel+' and '+show(baseline.shippingCost/baseline.records,'shippingCost')+' for '+baselineLabel+'. The workbook does not document what the shipping field represents commercially.');
     }else if(subject.sales&&baseline.sales){
       answer.push('\nScale of the two groups','Sales were '+show(subject.sales,'sales')+' vs '+show(baseline.sales,'sales')+' and profit was '+show(subject.profit,'profit')+' vs '+show(baseline.profit,'profit')+'.');
     }
@@ -863,7 +899,11 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
       const changes=[...new Set([...currentTotals.keys(),...previousTotals.keys()])].map(name=>[name,(currentTotals.get(name)||0)-(previousTotals.get(name)||0)]).filter(([,difference])=>Math.abs(difference)>.005).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
       if(changes.length)answer.push('\nLargest changes by '+key,...changes.slice(0,3).map(([name,difference])=>'• '+name+' '+signed(difference,metric)));
     }
-    if(comparisonKey!=='discount')answer.push('\nThe workbook measures transaction outcomes. Pricing decisions, availability and customer demand would require separate evidence.');
+    if(Math.min(subject.records,baseline.records)<5)answer.push('\nOne comparison group has fewer than five sales lines. Treat the result as a small sample.');
+    answer.push('\nWhat to check next',metric==='profit'||metric==='margin'?
+      'Start with the largest profit or margin contributors and compare like-for-like items. Verify actual costs, credits and any freight charges against invoices.':
+      'Compare the same items and periods. Use order and stock records to check whether volume differences reflect availability or demand.',
+      '\nSource · MIS Raw Data. Realized margin uses summed reported profit divided by summed sales. The report’s arithmetic measures contributions. Commercial causes need separate evidence.');
     return answer.join('\n');
   }
 
@@ -1129,6 +1169,15 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
     if(!response.ok)throw Object.assign(new Error(result.error||'The local AI assistant is unavailable.'),{code:result.code});
     return result;
   }
+  function diagnosticMethod(question){
+    const q=words(question);
+    if(/\b(?:base margin|how.{0,35}(?:margin|sales|profit).{0,20}(?:calculated|defined)|diagnostic method|report methodology)\b/.test(q)){
+      return 'Sales & Profitability Diagnostic Report · Method\n'+
+        'Sales and reported profit sum the recorded workbook fields. Realized margin divides summed profit by summed sales. Product Base Margin is a separate field with an undocumented business definition.\n\n'+
+        'Sales per unit divides recorded sales by units. Sales and profit changes use the comparison baseline. The workbook does not specify currency. The dashboard displays amounts in RM as configured.';
+    }
+    return null;
+  }
   $('chatForm').onsubmit=async e=>{
     e.preventDefault();
     const question=chatInput.value.trim(),send=$('chatSend');
@@ -1153,15 +1202,29 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
     busy.forEach(el=>el.disabled=true);
     try{
       const reminder=!explanation&&/\b(?:what did i ask|last question|previous question|last answer|previous answer|repeat that|what was my question)\b/.test(words(question));
-      let answer=divisionAnswer??(reminder?(past[0]?past[0].question+'\n'+(past[0].answer||'Only the question was saved.'):'This is your first question in this chat.'):explanation?explainSales(question,past,filters,entry):calculateAnswer(resolved,filters));
+      const method=diagnosticMethod(question);
+      const previousItem=revisionPrompt.test(words(question))?past[0]?.diagnosticItem:null;
+      const privateQuestion=/\b(?:distinct orders?|distinct order ids?|how many orders|order count|loss lines?|loss line rate|loss making|negative lines?|negative profit lines?|loss leakage|profit leakage|profitable lines|products? lost money|products? are losing money|item|product name|sku|named product)\b/.test(words(question));
+      let answer=divisionAnswer??method??(reminder?(past[0]?past[0].question+'\n'+(past[0].answer||'Only the question was saved.'):'This is your first question in this chat.'):explanation?explainSales(question,past,filters,entry):calculateAnswer(resolved,filters));
       let source=reminder?'From this chat':'Dashboard data';
+      if(localAI&&!divisionAnswer&&!reminder&&!method&&(previousItem||privateQuestion||(!entry.explanationBasis&&(explanation||!answer)))){
+        const result=await requestChat({mode:'diagnostics',question,filters:previousItem?past[0].filters:filters,previousItem});
+        if(result.answer){
+          answer=result.answer;
+          entry.diagnosticItem=result.item;
+          if(previousItem)entry.filters=past[0].filters;
+          delete entry.explanationBasis;
+          source='Local MIS diagnostic';
+        }
+      }else if(!localAI&&privateQuestion&&!divisionAnswer&&!method&&(!answer||explanation)){
+        answer='Item and transaction-line diagnostics are available in the Windows chatbot opened with start-chatbot.cmd.';
+      }
       if(localAI&&entry.explanationBasis){
         pending.textContent='Preparing a plain-language explanation from the dashboard figures…';
         try{
           const result=await requestChat({question,evidence:answer});
           if(result.interpretation&&result.providerLabel){
-            const next=result.nextCheck?'\n\nWhat to check next\n'+result.nextCheck:'';
-            answer=result.interpretation+next+'\n\nDashboard figures\n'+answer;
+            answer=result.interpretation+'\n\nDashboard figures\n'+answer;
             source=result.providerLabel+' explanation · Dashboard data';
           }
         }catch(error){
@@ -1469,7 +1532,7 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
   }
   $('share').onclick=()=>{
     const link=new URL(publicUrl);
-    link.searchParams.set('v','area-coverage');
+    link.searchParams.set('v','diagnostic-report');
     for(const key of shareKeys)if($(key).selectedIndex>0)link.searchParams.set(key,$(key).value);
     const message=['Retail Sales & Profitability Dashboard',$('filterContext').textContent,'Sales '+$('salesKpi').textContent+' · Profit '+$('profitKpi').textContent+' · Margin '+$('marginKpi').textContent,'Published dashboard',link.href].join('\n');
     window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
