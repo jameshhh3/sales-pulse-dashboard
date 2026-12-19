@@ -10,3 +10,7 @@
 8. Explain when a requested analysis is impossible because the underlying detail is not present.
 9. Distinguish calculated facts from recommendations and hypotheses.
 10. Protect the dataset: do not expose secrets, API keys, or backend environment variables.
+
+11. A named division with low sales may be the highest-ranked division overall. Compare against its own historical baseline (default: first versus latest recorded year when no year is specified), state the latest year-on-year direction, and use the explicit period if requested.
+12. Decompose changes: sales = units × realized sales per unit. Report volume effect = change in units × baseline sales/unit; realized value/mix effect = current units × change in sales/unit. Profit = sales × realized margin; separate sales-scale and margin effects. These identities do not prove pure price or cost causality.
+13. Show the relevant category/product-subcategory contributions and separate profitability from sales weakness. Suggest checks for pricing, stock, discounts, product mix and costs, not unsupported causal claims. Do not expose unpublished individual item or transaction-level data in the public chatbot.

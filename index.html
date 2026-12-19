@@ -639,7 +639,11 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
   const revisionPrompt=/^(?:(?:it|this|that|the explanation|the answer|your explanation|your answer) (?:is |was |s )?)?(?:not good enough|not enough detail|too vague|too basic|explain better|explain more|explain it better|explain(?: it| this| that| the result)? in (?:more |greater )?detail|give me more detail(?:s)?|more detail(?:s)?|dig deeper|go deeper|be more specific|try again|elaborate)(?: please)?$/;
   const genericExplanation=/^(?:please )?(?:why(?: (?:it|this|that))?(?: is| was)?(?: so)?(?: low| high| lower| higher)?|(?:explain|elaborate)(?: (?:it|that|this|more|further|the last result|the previous result|the last answer|the previous answer))?)(?: please)?$/;
   const explanationPrompt=/\b(?:why|explain|reasons?|what drove|what caused)\b/;
-  const isExplanation=question=>explanationPrompt.test(words(question))||revisionPrompt.test(words(question));
+  const isExplanation=question=>{
+    const q=words(question);
+    return explanationPrompt.test(q)||revisionPrompt.test(q)||
+      (/\b(?:sales|revenue|turnover)\b/.test(q)&&/\b(?:low|lower|weak|decline|declined|falling|dropped)\b/.test(q)&&D.divisions.some(d=>(' '+q+' ').includes(' '+words(d)+' ')));
+  };
 
   function explanationScopeFromQuery(query){
     const metricNames=['sales','profit','margin','quantity','shippingCost','records'];
@@ -738,13 +742,20 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
     const wantsIncrease=/\b(?:rose|rise|increased|grew|went up|increase|growth)\b/.test(prompt);
     const wantsHigh=/\b(?:high|higher|highest|strong)\b/.test(prompt);
     const wantsTime=wantsDecline||wantsIncrease||/\b(?:year over year|yoy|over time)\b/.test(prompt);
+    // A named division with low sales may still be the sales leader. Diagnose
+    // deterioration within the division rather than assume a low peer ranking.
+    const divisionHistory=metric==='sales'&&active.division?.length===1&&!dimension&&
+      !active.month&&!active.district&&!active.subcategory&&!named.category&&!named.segment&&!named.shipMode&&
+      /\b(?:low|lower|poor|weak|decline|declined|fall|fell|falling|drop|dropped|decrease|decreased)\b/.test(prompt)&&
+      !/\b(?:vs|versus|than|compared with|compared to)\b/.test(prompt)&&
+      (selectedYears.length>1||years.includes(selectedYears.at(-1)-1));
     const total=list=>combine(list,()=>0)[0];
     const eligible=(row,except)=>Object.entries(active).every(([k,v])=>k===except||v.includes(row[k]));
     const score=row=>measure(row,metric);
     let subject,baseline,subjectLabel,baselineLabel,comparisonKey,cohort=[],periodRows=[],commonMonths=[];
     let period=selectedYears.length===years.length?years[0]+'–'+years.at(-1):selectedYears.join(', ');
 
-    if(!wantsTime){
+    if(!wantsTime&&!divisionHistory){
       const namedKey=['subcategory','category','district','division','segment','shipMode'].find(k=>active[k]?.length===1);
       comparisonKey=dimension||namedKey;
       if(comparisonKey&&comparisonKey!=='year'&&comparisonKey!=='month'){
@@ -772,7 +783,7 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
     if(!subjectLabel){
       comparisonKey=null;
       const to=selectedYears.at(-1);
-      const from=selectedYears.length===2?selectedYears[0]:to-1;
+      const from=(selectedYears.length===2||(divisionHistory&&selectedYears.length>1))?selectedYears[0]:to-1;
       if(!years.includes(from))return 'There is no earlier year for this selection. Ask for a comparison by product category, division, customer segment or shipping mode.';
       const canUseMonths=!Object.keys(active).some(k=>k==='district'||k==='subcategory')&&dimension!=='discount';
       const source=canUseMonths?D.monthFacts:table;
@@ -807,6 +818,45 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
       answer.push(subjectLabel+' placed '+rank+' of '+cohort.length+' by '+groupField.toLowerCase()+'.');
       if(inScope.sales>0)answer.push('It contributed '+percent(subject.sales/inScope.sales*100)+' of sales across these groups.');
     }
+    if(divisionHistory&&!comparisonKey){
+      const focus=active.division[0];
+      const historyYears=years.filter(y=>y>=Number(baselineLabel)&&y<=Number(subjectLabel));
+      const fullComparable=commonMonths.length===12;
+      const peerRows=(fullComparable?D.facts:D.monthFacts).filter(r=>historyYears.includes(r.year)&&eligible(r,'division')&&(fullComparable||commonMonths.includes(r.month)));
+      const peers=combine(peerRows,r=>r.division).sort((a,b)=>b.sales-a.sales);
+      const rank=peers.findIndex(r=>r.division===focus);
+      if(rank>=0){
+        answer.push('\nDivision position',focus+' ranked '+(rank+1)+' of '+peers.length+' divisions by sales over the comparison window'+(fullComparable?'':' (matched months)')+'.'+
+          (rank===0?' It is the sales leader for this scope; low annual sales should be assessed against its own historical performance, not assumed to mean low relative sales.':''));
+      }
+      const history=combine(peerRows.filter(r=>r.division===focus),r=>r.year).sort((a,b)=>a.year-b.year);
+      if(history.length){
+        answer.push('\nAnnual sales and profitability'+(fullComparable?'':' (matched months)'),...history.map(r=>'• '+r.year+' · Sales '+show(r.sales,'sales')+' · Units '+whole.format(r.quantity)+' · Sales/unit '+show(r.quantity?r.sales/r.quantity:null,'sales')+' · Profit '+show(r.profit,'profit')+' · Margin '+realized(r)));
+        const prev=history.find(r=>r.year===Number(subjectLabel)-1);
+        if(prev?.sales>0&&history.length>2){
+          const latestChange=(subject.sales-prev.sales)/prev.sales*100;
+          const pc=prev.profit>0?(subject.profit-prev.profit)/prev.profit*100:null;
+          answer.push('Latest-year check: sales '+(latestChange>=0?'+':'')+latestChange.toFixed(2)+'% versus '+prev.year+
+            (pc===null?'':'; reported profit '+(pc>=0?'+':'')+pc.toFixed(2)+'%')+'; realized margin '+realized(prev)+' → '+realized(subject)+'.');
+        }
+      }
+      if(fullComparable){
+        // Subcategories are a separate summary of the same records; never add
+        // their totals to the geography table.
+        const productRows=D.productFacts.filter(r=>[Number(baselineLabel),Number(subjectLabel)].includes(r.year)&&eligible(r));
+        const subcategories=combine(productRows,r=>r.subcategory).map(g=>{
+          const subset=productRows.filter(r=>r.subcategory===g.subcategory);
+          return {name:g.subcategory,change:sum(subset.filter(r=>String(r.year)===subjectLabel),'sales')-sum(subset.filter(r=>String(r.year)===baselineLabel),'sales')};
+        });
+        const drops=subcategories.filter(g=>g.change<-.005).sort((a,b)=>a.change-b.change).slice(0,4);
+        const gains=subcategories.filter(g=>g.change>.005).sort((a,b)=>b.change-a.change).slice(0,3);
+        if(drops.length||gains.length)answer.push('\nProduct subcategory sales contributors (current year minus baseline)',...drops.map(g=>'• '+g.name+' '+signed(g.change,'sales')),...gains.map(g=>'• '+g.name+' '+signed(g.change,'sales')));
+        const categoryRows=D.facts.filter(r=>historyYears.includes(r.year)&&eligible(r));
+        const categoryResults=combine(categoryRows,r=>r.category).sort((a,b)=>b.sales-a.sales);
+        if(categoryResults.length)answer.push('\nCategory profitability over the comparison window',...categoryResults.map(r=>'• '+r.category+' · Sales '+show(r.sales,'sales')+' · Profit '+show(r.profit,'profit')+' · Margin '+realized(r)));
+      }
+      answer.push('\nPossible underlying causes to verify','Lower sales per unit may reflect a shift toward lower-value products, changed selling prices or discounts. Fewer units may reflect stock availability or customer demand. Review comparable item invoices, inventory, pricing and order history; this grouped data cannot establish individual item or transaction losses or prove competitor pressure.');
+    }
     if(['division','district'].includes(comparisonKey)&&['profit','margin'].includes(metric)&&subject.sales>0){
       const companyRows=table.filter(r=>selectedYears.includes(r.year)&&eligible(r,comparisonKey));
       const benchmark=total(companyRows);
@@ -825,9 +875,10 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
       const unitNow=subject.sales/subject.quantity,unitBefore=baseline.sales/baseline.quantity;
       const volume=(subject.quantity-baseline.quantity)*unitBefore;
       const rate=(unitNow-unitBefore)*subject.quantity;
+      const changePercent=(current,prior)=>prior>0?' ('+((current-prior)/prior*100>=0?'+':'')+((current-prior)/prior*100).toFixed(2)+'%)':'';
       answer.push('\nMeasured sales drivers',
-        '• Unit volume: '+whole.format(baseline.quantity)+' → '+whole.format(subject.quantity)+'. At the baseline sales per unit, the volume effect was '+signed(volume,'sales')+'.',
-        '• Realized sales per unit: '+show(unitBefore,'sales')+' → '+show(unitNow,'sales')+'. At the comparison volume, the sales value and mix effect was '+signed(rate,'sales')+'.',
+        '• Unit volume: '+whole.format(baseline.quantity)+' → '+whole.format(subject.quantity)+changePercent(subject.quantity,baseline.quantity)+'. At the baseline sales per unit, the volume effect was '+signed(volume,'sales')+'.',
+        '• Realized sales per unit: '+show(unitBefore,'sales')+' → '+show(unitNow,'sales')+changePercent(unitNow,unitBefore)+'. At the comparison volume, the sales value and mix effect was '+signed(rate,'sales')+'.',
         'Total sales change before rounding '+signed(delta,'sales')+'.');
       if(Math.abs(rate)>Math.abs(volume))answer.push('Sales per unit accounted for the larger effect.');
       if(Math.abs(volume)>Math.abs(rate))answer.push('Unit volume accounted for the larger effect.');
@@ -924,7 +975,7 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
     answer.push('\nWhat to check next',metric==='profit'||metric==='margin'?
       'Start with the largest profit or margin contributors and compare like-for-like items. Verify actual costs, credits and any freight charges against invoices.':
       'Compare the same items and periods. Use order and stock records to check whether volume differences reflect availability or demand.',
-      '\nSource · MIS Raw Data. Realized margin uses summed reported profit divided by summed sales. The report’s arithmetic measures contributions. Commercial causes need separate evidence.');
+      '\nSource · MIS Raw Data. Realized margin uses summed reported profit divided by summed sales. The report’s arithmetic measures contributions. RM is the configured display currency; the source does not independently specify currency. Commercial causes need separate evidence.');
     return answer.join('\n');
   }
 

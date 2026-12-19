@@ -10,7 +10,7 @@ from openai import OpenAI
 from sales_engine import build_analysis_context
 from rag_engine import build_rag_tool
 
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.1.1"
 DATA_URL = os.getenv(
     "SALES_DATA_URL",
     "https://raw.githubusercontent.com/jameshhh3/sales-pulse-dashboard/main/data.js",
@@ -112,7 +112,15 @@ async def chat(request: ChatRequest):
         "Clearly distinguish measured facts from hypotheses. The dashboard contains grouped "
         "summaries rather than individual transaction records. The source does not verify its "
         "currency; do not state that amounts are MYR unless the user supplies confirmation. "
-        "If the data cannot answer a question, say so. Explain calculations in plain language."
+        "If the data cannot answer a question, say so. Explain calculations in plain language. "
+        "For a named division with low sales, first check its sales rank and do not assume it "
+        "is the lowest division. Use the historical_comparison in division_diagnostic when supplied, "
+        "respect explicitly requested years and scope, and distinguish the volume effect from realized "
+        "sales-per-unit/value-mix effect. Show annual sales, units, margin and product-subcategory "
+        "contributions when relevant. State whether the latest year actually fell or rose. "
+        "Label stock, pricing, demand, competitor, freight and cost explanations as hypotheses; "
+        "grouped data cannot establish individual item or transaction losses. "
+        "Recommend targeted checks and state the historical period."
     )
 
     tools = build_rag_tool()
