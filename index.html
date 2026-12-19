@@ -235,12 +235,14 @@ button:focus-visible,select:focus-visible{outline:3px solid #48b9aa;outline-offs
   };
   function calculateAnswer(question,filters){
     const q=words(question);
+    if(/\b(?:data source|source file|which file|which folder|where.*data.*from|where.*data.*stored)\b/.test(q))return 'This dashboard reads data.js, a saved summary of the New Sales Data workbook from 5 Dec 2026. Excel changes require a new summary.';
+    const share=/\b(?:share|percentage|percent) of (?:total )?(?:sales|revenue|profit)\b/.test(q);
     if(question.includes('%') && !/margin/.test(q))return null;
     if(/\b(how many years|number of years|years covered|which years|what years|year range|date range)\b/.test(q)){
       return 'The full file covers '+years.length+' years ('+years.join(', ')+'), with '+D.summary.monthsPerYear+' months per year.';
     }
     if(/^(hello|hi|hey|help|what can i ask)$/.test(q))return help;
-    if(/\b(why|forecast|predict|recommend|explain|average|mean|median|share|ratio|discount|target|budget|exclude|except|excluding|quarter|q[1-4]|orders?|customers?|per unit|per sale|per line|how to|how can|last year|this year|today|yesterday|between months)\b/.test(q))return null;
+    if(/\b(why|forecast|predict|recommend|explain|average|mean|median|ratio|discount|target|budget|exclude|except|excluding|quarter|q[1-4]|orders?|customers?|per unit|per sale|per line|how to|how can|last year|this year|today|yesterday|between months)\b/.test(q))return null;
     let requested=[...new Set((q.match(/\b(?:19|20)\d\d\b/g)||[]).map(Number))].sort();
     if(requested.some(y=>!years.includes(y)))return 'Available years in this file are '+years.join(', ')+'. Please choose one of these years.';
     if(requested.length===2 && /\b(?:to|through|between)\b/.test(q))requested=years.filter(y=>y>=requested[0] && y<=requested[1]);
@@ -291,7 +293,8 @@ button:focus-visible,select:focus-visible{outline:3px solid #48b9aa;outline-offs
     const loss=/\b(loss|losses|losing)\b/.test(q);
     if(rank && !dimension && !/\byears?\b/.test(q))return null;
     // Unrecognized names or constraints must never turn into an unfiltered total.
-    const remaining=rest.replace(/\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/g,' ')
+    if(!share && /\b(?:share|percent|percentage)\b/.test(q) && !/margin|growth|change/.test(q))return null;
+    const remaining=rest.replace(/\b(?:share|came from|contributed by)\b/g,' ').replace(/\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/g,' ')
       .replace(/\b(?:how|many|much|what|were|was|is|are|the|in|of|for|on|from|by|at|to|and|or|a|an|my|our|this|me|i|can|could|you|please|pls|tell|give|show|list|find|get|know|calculate|display|report|provide|had|has|have|did|do|made|generated|earned|sold|which|with|s|vs|versus|compare|comparing|comparison|between|through|across|all|combined|overall|file|data|dashboard|filtered|current|selection|per|each|every|breakdown|break|down|split|full|sum|totals?|summary|overview|performance|trend|annual|annually|yearly|years?|over|month(?:ly|s)?|product|sub|subcategor(?:y|ies)|categor(?:y|ies)|divisions?|districts?|customer|segments?|ship|shipping|delivery|modes?|methods?|sales?|revenue|turnover|profits?|profitable|profitability|loss|losses|losing|margins?|units?|quantity|quantities|qty|freight|costs?|fees?|lines?|records?|rows?|top|bottom|most|least|best|worst|highest|lowest|largest|smallest|rank|ranked|ranking|leading|biggest|change|growth|grew|increase|decrease|difference|decline|yoy|percentage|percent|rm|myr|20\d\d)\b/g,' ')
       .replace(/\s+/g,' ').trim();
     if(remaining && !(rank && /^\d{1,2}$/.test(remaining)))return null;
@@ -310,6 +313,14 @@ button:focus-visible,select:focus-visible{outline:3px solid #48b9aa;outline-offs
       }).join(' · ');
     }
     const metric=measures[0];
+    if(share){
+      const keys=Object.keys(named);
+      if(keys.length!==1 || dimension || annual || requested.length>1 || measures.length!==1 || rank || change)return null;
+      const base=table.filter(r=>selectedYears.includes(r.year) && Object.entries(active).every(([k,v])=>k===keys[0]||v.includes(r[k])));
+      const amount=sum(rows,metric), all=sum(base,metric);
+      if(!all)return 'The total is zero, so a percentage cannot be calculated.';
+      return scope+'\n'+labels[metric]+' share '+(amount*100/all).toFixed(1)+'% ('+fmt.format(amount)+' of '+fmt.format(all)+')';
+    }
     const ascending=loss||/\b(bottom|least|lowest|smallest|worst)\b/.test(q);
     const limit=Number(q.match(/\b(?:top|bottom) (\d{1,2})\b/)?.[1])||(/\b(rank|ranked|ranking|top|bottom)\b/.test(q)?10:1);
     const rankRows=(groups,score)=>groups.filter(r=>score(r)!=null).sort((a,b)=>(ascending?1:-1)*(score(a)-score(b))).slice(0,limit);
@@ -394,8 +405,13 @@ button:focus-visible,select:focus-visible{outline:3px solid #48b9aa;outline-offs
           body:JSON.stringify({question,history:chatHistory.slice(-4),filters:entry.filters}),
           signal:AbortSignal.timeout(45000)
         });
-        if(!response.ok)throw new Error();
-        answer=(await response.json()).answer;
+        const result=await response.json();
+        if(!response.ok){
+          const reason={credits:'The OpenAI API account is out of credits.',busy:'The AI service is busy. Please try again shortly.'};
+          pending.textContent=(reason[result.code]||'AI is unavailable.')+' Built-in answers still work. '+help;
+          return;
+        }
+        answer=result.answer;
         if(!answer)throw new Error();
         source='AI assistant';
       }
