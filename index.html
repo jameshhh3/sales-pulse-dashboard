@@ -197,6 +197,25 @@ main{padding:12px 11px 82px}
 #profileLabel{font-size:12px;background:none;color:#9bf5d9;padding:0;border:none;height:auto;max-width:180px;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .chat-head>div:first-child{min-width:0}.chat-head small{display:block}.memory{flex-wrap:wrap}#nameForm:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%}#nameInput{flex:1;width:90px;min-width:95px;border-radius:7px;padding:6px;border:1px solid #b7d3d4;font-size:16px}#forgetName{color:#ab3242}
 @media(max-width:420px){#profileLabel{max-width:140px}.memory span{font-size:10px}.chat-head{padding:9px}}
+
+#chatFilters{padding:6px 12px;background:#f7fafc;border-bottom:1px solid #e1e9f0;color:#40586e;font-size:11px;line-height:1.4}
+.chat-panel{grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto}
+.chat-panel.chat-history-viewing{grid-template-rows:auto auto auto minmax(0,1fr)}
+@media(min-width:1280px){
+body.chat-docked main,body.chat-docked .mast{margin-right:450px}
+body.chat-docked .toolbar{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.chat-docked .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.chat-docked .kpi-value{font-size:24px}
+body.chat-docked .focus-grid .panel{grid-column:span 12}
+body.chat-docked #mixChart{flex-direction:row;align-items:center;gap:18px}
+body.chat-docked .mix-list{flex:1}
+body.chat-docked .insight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.chat-docked .ranking-visuals{grid-template-columns:1fr}
+body.chat-docked .mast{padding-inline:24px}
+body.chat-docked .mast-inner{flex-wrap:wrap}
+body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(100dvh - 40px)}
+}
+@media print{body.chat-docked main,body.chat-docked .mast{margin-right:0}}
 </style>
 </head>
 <body>
@@ -222,7 +241,7 @@ main{padding:12px 11px 82px}
     <div class="filter"><label for="category">Product category</label><select id="category" aria-label="Filter by product category"></select></div>
     <div class="filter"><label for="division">Division</label><select id="division" aria-label="Filter by division"></select></div>
     <div class="filter"><label for="shipMode">Shipping mode</label><select id="shipMode" aria-label="Filter by shipping mode"></select></div>
-    <button id="reset" type="button">↺ Reset</button>
+    <button id="reset" type="button">↺ Reset filters</button>
   </section>
   <div class="summary-head"><h2 id="period"></h2><div id="filterContext" aria-live="polite"></div></div>
   <section class="kpis" aria-label="Key metrics">
@@ -301,9 +320,10 @@ main{padding:12px 11px 82px}
 <section class="chat-panel" id="chatPanel" aria-label="Sales data assistant">
   <header class="chat-head"><div><strong>Sales Data Assistant</strong><small><button type="button" id="profileLabel">Set my name</button></small></div><div class="chat-head-actions"><button class="chat-history-toggle" id="chatHistoryToggle" type="button" aria-expanded="false">Questions</button><button class="chat-close" id="chatClose" aria-label="Close chat" type="button">×</button></div></header>
   <div class="memory"><form id="nameForm" hidden><input id="nameInput" aria-label="Preferred name" placeholder="Your name" maxlength="48" required><button type="submit">Save</button><button type="button" id="cancelName">Cancel</button><button type="button" id="forgetName">Forget my name</button></form><span id="chatScope"></span><button id="newChat" type="button">New chat</button><button id="chatHistoryClear" type="button">Clear history</button></div>
+  <div id="chatFilters" title="Explicit years or groups in a question override the dashboard filters"></div>
   <div class="chat-log" id="chatLog" role="log" aria-live="polite"><div class="chat-msg">Hi! Ask about sales, profit, margin, units, freight, or rankings. Try “Kuching and Sri Aman sales by year”.</div></div>
   <section class="chat-history-view" id="chatHistoryView" aria-label="Questions asked"><div class="chat-history-toolbar"><strong id="chatHistoryTitle">Question history</strong><button id="chatHistoryBack" type="button">Back to chat</button></div><input id="historySearch" aria-label="Search saved questions" type="search" placeholder="Search saved questions"><div class="chat-history-list" id="chatHistoryList"></div></section>
-  <div class="chat-suggestions"><button type="button" data-question="What were annual sales, profit, and margin?">Annual performance</button><button type="button" data-question="Which product category had the highest profit?">Top category</button><button type="button" data-question="Explain the last result">Explain last result</button></div>
+  <div class="chat-suggestions"><button type="button" data-question="What were annual sales, profit, and margin?">Annual performance</button><button type="button" data-question="Sales and profit and margin and units by all divisions">All divisions</button><button type="button" data-question="Explain the last result">Explain last result</button></div>
   <form class="chat-form" id="chatForm"><label class="visually-hidden" for="chatInput">Ask a question about sales data</label><textarea id="chatInput" maxlength="1200" placeholder="Ask a question…" required></textarea><button id="chatSend" type="submit">Send</button></form>
   <div class="chat-note">Up to 500 questions and answers are saved here. Start a new chat to change topics.</div>
 </section>
@@ -353,8 +373,45 @@ main{padding:12px 11px 82px}
     segment:/\bsegments?\b/, shipMode:/\b(?:(?:ship|shipping|delivery) (?:modes?|methods?))\b/,
     category:/\bcategor(?:y|ies)\b/, month:/\bmonth(?:ly|s)?\b/
   };
-  function calculateAnswer(question,filters,capture){
+  const dimensionNames={
+    division:'divisions',district:'districts',segment:'customer segments',
+    category:'product categories',subcategory:'product subcategories',shipMode:'shipping modes',
+    month:'months',year:'years'
+  };
+  const answerFilters=['year','segment','category','division','shipMode'];
+  const allWords={
+    division:'division(?:s)?',district:'district(?:s)?',segment:'(?:customer )?segments?',
+    category:'(?:product )?categor(?:y|ies)',subcategory:'(?:product )?sub ?categor(?:y|ies)',
+    shipMode:'(?:shipping|ship|delivery) (?:modes?|methods?)',month:'months?',year:'years?'
+  };
+  function fullGroup(q,key){
+    return new RegExp('\\b(?:all|every|each) '+allWords[key]+'\\b').test(q);
+  }
+  function scopeLabel(f){
+    const period=f.year==='all'?years[0]+'–'+years.at(-1):f.year;
+    const selectedGroups=answerFilters.slice(1).map(k=>f[k]==='all'?'All '+dimensionNames[k]:f[k]);
+    return [period,...selectedGroups].join(' · ');
+  }
+  function divisionQuestion(question,filters){
     const q=words(question);
+    const names=D.divisions.filter(d=>(' '+q+' ').includes(' '+words(d)+' '));
+    const whyOnly=/\b(?:why|how come)\b.*\b(?:only|just|missing|shown|showing)\b/.test(q)&&
+      (names.length>0||/\bdivisions?\b/.test(q))&&
+      !/\b(?:sales?|profits?|margin|units?|records?|shipping cost|records?)\b/.test(q);
+    const count=/\b(?:how many|number of|list|names of|which|what)\b.*\bdivisions?\b/.test(q)&&
+      !/\b(?:sales?|profits?|margin|units?|records?|shipping cost|records?|best|worst|lowest|highest)\b/.test(q);
+    if(!whyOnly&&!count)return null;
+    const coverage=D.divisions.length+' divisions in the workbook · '+D.divisions.join(', ')+'.';
+    if(count)return coverage;
+    const intro=names.length?(names.join(' and ')+' were the divisions named in the question. A named comparison uses those divisions.'):filters.division==='all'?
+      'The workbook includes multiple divisions. A named comparison or a ranking can show fewer groups.':'The dashboard is filtered to '+filters.division+'.';
+    return intro+'\n'+coverage+'\n\n'+calculateAnswer('Sales and profit and margin and units by all divisions',{...filters,division:'all'});
+  }
+
+  function calculateAnswer(question,filters,capture){
+    let q=words(question).replace(/\b(?:ship modes|shipping methods)\b/g,'shipping modes');
+    const unfiltered=/\b(?:full dataset|entire dataset|ignore (?:all )?filters|across everything)\b/.test(q);
+    if(unfiltered){filters=Object.fromEntries(answerFilters.map(k=>[k,'all']));q=q.replace(/\b(?:full dataset|entire dataset|ignore (?:all )?filters|across everything)\b/g,' ').replace(/\s+/g,' ').trim();}
     if(/\b(?:data source|source file|which file|which folder|where.*data.*from|where.*data.*stored)\b/.test(q))return $('qualityNote').textContent;
     const share=/\b(?:share|percentage|percent) of (?:total )?(?:sales|revenue|profit)\b/.test(q);
     if(question.includes('%') && !/margin/.test(q))return null;
@@ -373,12 +430,12 @@ main{padding:12px 11px 82px}
       if(!years.includes(end-1))return 'There is no earlier year for comparison in this file.';
       requested=[end-1,end];
     }
-    const selectedYears=requested.length?requested:annual||filters.year==='all'?years:[Number(filters.year)];
+    const selectedYears=requested.length?requested:fullGroup(q,'year')||filters.year==='all'?years:[Number(filters.year)];
     const named={};
     let rest=' '+q+' ';
     for(const [key,values] of Object.entries(choices)){
       const found=values.filter(v=>rest.includes(' '+words(v)+' '));
-      if(found.length)named[key]=found;
+      if(found.length&&!fullGroup(q,key))named[key]=found;
       for(const value of found)rest=rest.replaceAll(' '+words(value)+' ',' ');
     }
     const monthNames='january february march april may june july august september october november december'.split(' ');
@@ -395,9 +452,9 @@ main{padding:12px 11px 82px}
     const table=named.month||dimension==='month'?D.monthFacts:named.subcategory||dimension==='subcategory'?D.productFacts:D.facts;
     const active={...named};
     for(const k of Object.keys(choices)){
-      if(!active[k] && filters[k] && filters[k]!=='all')active[k]=[filters[k]];
+      if(!active[k] && !fullGroup(q,k) && filters[k] && filters[k]!=='all')active[k]=[filters[k]];
     }
-    const scope=[selectedYears.length===years.length?'All years ('+years[0]+'–'+years.at(-1)+')':selectedYears.join(', '),...Object.values(active).map(v=>v.join(' + '))].join(' · ');
+    const scope=[selectedYears.length===years.length?years[0]+'–'+years.at(-1):selectedYears.join(', '),...Object.entries(active).map(([k,v])=>k==='month'?v.join(' + '):dimensionNames[k][0].toUpperCase()+dimensionNames[k].slice(1)+' '+v.join(' + ')),...['division','category','segment','shipMode'].filter(k=>!active[k]).map(k=>'All '+dimensionNames[k])].join(' · ');
     const measures=[];
     if(/\b(sales?|revenue|turnover)\b/.test(q))measures.push('sales');
     if(/\b(profit|profits|profitable|profitability|loss|losses|losing)\b/.test(q.replace(/profit margin/g,'margin')))measures.push('profit');
@@ -406,16 +463,16 @@ main{padding:12px 11px 82px}
     if(/\b(freight|shipping costs?|shipping fees?|delivery costs?)\b/.test(q))measures.push('shippingCost');
     if(/\b(lines?|records?|rows?)\b/.test(q))measures.push('records');
     if(!measures.length){
-      if(!/\b(summary|overview|performance|sum|totals?)\b/.test(q) && !Object.keys(named).length)return null;
+      if(!/\b(summary|overview|performance|sum|totals?)\b/.test(q) && !Object.keys(named).length && !dimension && !unfiltered)return null;
       measures.push('sales','profit','margin');
     }
-    const rank=/\b(top|bottom|most|least|best|worst|highest|lowest|largest|smallest|rank|ranked|ranking|leading|biggest)\b/.test(q);
+    const rank=/\b(top|bottom|most|least|best|worst|highest|lowest|largest|smallest|rank|ranked|ranking|sort|sorted|leading|biggest)\b/.test(q);
     const loss=/\b(loss|losses|losing)\b/.test(q);
     if(rank && !dimension && !/\byears?\b/.test(q))return null;
     // Unrecognized names or constraints must never turn into an unfiltered total.
     if(!share && /\b(?:share|percent|percentage)\b/.test(q) && !/margin|growth|change/.test(q))return null;
     const remaining=rest.replace(/\b(?:share|came from|contributed by)\b/g,' ').replace(/\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/g,' ')
-      .replace(/\b(?:how|many|much|what|were|was|is|are|the|in|of|for|on|from|by|at|to|and|or|a|an|my|our|this|me|i|can|could|you|please|pls|tell|give|show|list|find|get|know|calculate|display|report|provide|had|has|have|did|do|made|generated|earned|sold|which|with|s|vs|versus|compare|comparing|comparison|between|through|across|all|combined|overall|file|data|dashboard|filtered|current|selection|per|each|every|breakdown|break|down|split|full|sum|totals?|summary|overview|performance|trend|annual|annually|yearly|years?|over|month(?:ly|s)?|product|sub|subcategor(?:y|ies)|categor(?:y|ies)|divisions?|districts?|customer|segments?|ship|shipping|delivery|modes?|methods?|sales?|revenue|turnover|profits?|profitable|profitability|loss|losses|losing|margins?|units?|quantity|quantities|qty|freight|costs?|fees?|lines?|records?|rows?|top|bottom|most|least|best|worst|highest|lowest|largest|smallest|rank|ranked|ranking|leading|biggest|change|growth|grew|increase|decrease|difference|decline|yoy|percentage|percent|rm|myr|20\d\d)\b/g,' ')
+      .replace(/\b(?:how|many|much|what|were|was|is|are|the|in|of|for|on|from|by|at|to|and|or|a|an|my|our|this|me|i|can|could|you|please|pls|tell|give|show|list|find|get|know|calculate|display|report|provide|had|has|have|did|do|made|generated|earned|sold|which|with|s|vs|versus|compare|comparing|comparison|between|through|across|all|combined|overall|dataset|full|entire|file|data|dashboard|filtered|current|selection|per|each|every|breakdown|break|down|split|full|sum|totals?|summary|overview|performance|trend|annual|annually|yearly|years?|over|month(?:ly|s)?|product|sub|subcategor(?:y|ies)|categor(?:y|ies)|divisions?|districts?|customer|segments?|ship|shipping|delivery|modes?|methods?|sales?|revenue|turnover|profits?|profitable|profitability|loss|losses|losing|margins?|units?|quantity|quantities|qty|freight|costs?|fees?|lines?|records?|rows?|top|bottom|most|least|best|worst|highest|lowest|largest|smallest|rank|ranked|ranking|leading|biggest|change|growth|grew|increase|decrease|difference|decline|yoy|percentage|percent|rm|myr|20\d\d)\b/g,' ')
       .replace(/\s+/g,' ').trim();
     if(remaining && !(rank && /^\d{1,2}$/.test(remaining)))return null;
     const rows=table.filter(r=>selectedYears.includes(r.year) && Object.entries(active).every(([k,v])=>v.includes(r[k])));
@@ -432,7 +489,9 @@ main{padding:12px 11px 82px}
         return labels[k]+' '+format(b-a,k,true)+(k!=='margin'&&a>0?' ('+((b-a)*100/a).toFixed(1)+'%)':'');
       }).join(' · ');
     }
-    const metric=measures[0];
+    const requestedRankMetric=q.match(/\b(?:rank(?:ed|ing)? by|sort(?:ed)? by|highest|lowest|top by|bottom by) (profit margins?|margins?|profits?|sales?|units?|revenue|freight)\b/)?.[1];
+    const metricMap={profit:'profit',profits:'profit',sales:'sales',sale:'sales',revenue:'sales',units:'quantity',unit:'quantity',freight:'shippingCost'};
+    const metric=requestedRankMetric?.includes('margin')?'margin':metricMap[requestedRankMetric]||measures[0];
     if(share){
       const keys=Object.keys(named);
       if(keys.length!==1 || dimension || annual || requested.length>1 || measures.length!==1 || rank || change)return null;
@@ -620,7 +679,7 @@ main{padding:12px 11px 82px}
   let preferredName='';
   try{preferredName=localStorage.getItem(nameKey)||'';}catch{}
   function greet(){
-    greeting.textContent=(preferredName?'Hi, '+preferredName+'! ':'Hi! ')+'Ask about sales, profit, margin or rankings. Try “Kuching and Sri Aman sales by year”.';
+    greeting.textContent=(preferredName?'Hi, '+preferredName+'! ':'Hi! ')+'Ask about sales, profit, margin or rankings. Try “Sales by all divisions”.';
     $('profileLabel').textContent=preferredName?'Hi, '+preferredName+' · Edit name':'Set my name';
     $('forgetName').hidden=!preferredName;
   }
@@ -689,7 +748,7 @@ main{padding:12px 11px 82px}
   }
   function openChat(){
     const closed=!chatPanel.classList.contains('open');
-    chatPanel.classList.add('open');chatLaunch.setAttribute('aria-expanded','true');
+    chatPanel.classList.add('open');document.body.classList.add('chat-docked');requestAnimationFrame(drawTrend);chatLaunch.setAttribute('aria-expanded','true');
     if(closed)chatLog.scrollTop=chatLog.scrollHeight;
     if(!historyView.classList.contains('open'))chatInput.focus({preventScroll:true});
   }
@@ -739,7 +798,7 @@ main{padding:12px 11px 82px}
   };
   $('chatHistoryToggle').onclick=()=>showHistory(!historyView.classList.contains('open'));
   $('chatHistoryBack').onclick=()=>showHistory(false);
-  function closeChat(){chatPanel.classList.remove('open');chatLaunch.setAttribute('aria-expanded','false');chatLaunch.focus();}
+  function closeChat(){chatPanel.classList.remove('open');document.body.classList.remove('chat-docked');requestAnimationFrame(drawTrend);chatLaunch.setAttribute('aria-expanded','false');chatLaunch.focus();}
   chatLaunch.onclick=()=>chatPanel.classList.contains('open')?closeChat():openChat();
   $('chatClose').onclick=closeChat;
   chatPanel.onkeydown=e=>{if(e.key==='Escape')closeChat();};
@@ -752,12 +811,12 @@ main{padding:12px 11px 82px}
   function recall(question,previous){
     const raw=words(question);
     const q=raw.replace(/^(?:and |also |how about |what about |what if |same (?:for |in )?|now |instead |then )+/,'').replace(/\binstead$/,'').trim();
-    if(!previous)return q;
+    if(!previous || answerFilters.some(key=>fullGroup(q,key)) || /\b(?:full dataset|entire dataset|ignore (?:all )?filters)\b/.test(q))return q;
     if(q==='last year'||q==='previous year'){const last=Number((previous.resolved.match(/\b20\d\d\b/g)||[]).at(-1)||Number(previous.filters.year)||years.at(-1));return recall(String(last-1),previous);}
     let old=words(previous.resolved||previous.question);
     const short=q.replace(timeRx,'').replace(monthRx,'').replace(measuresRx,'').replace(/\b(for|in|the|and|please|only|of)\b/g,'').trim();
     const namedOnly=Object.values(choices).flat().some(v=>words(v)===short);
-    const another=raw!==q||!short||namedOnly||/^by /.test(q);
+    const another=raw!==q||(!short&&(q.match(timeRx)||q.match(monthRx)))||namedOnly||/^by /.test(q);
     if(!another || (raw===q&&short&&q.match(measuresRx)&&q.match(timeRx)) || /^(?:give|show|what were|what was|which|how many|how much|top|rank|compare sales)\b/.test(q))return q;
     if(q.match(timeRx))old=old.replace(timeRx,' ').replace(/\b(?:to|through|vs|between)\b/g,' ');
     if(q.match(monthRx))old=old.replace(monthRx,' ').replace(/\b(?:monthly|by month)\b/g,' ');
@@ -780,12 +839,15 @@ main{padding:12px 11px 82px}
     const nameReply=nameAnswer(question);
     if(nameReply!==null){addChat(question,'user');addChat(nameReply);chatInput.value='';chatInput.focus();return;}
     const past=currentChat();
-    const previous=past.find(x=>x.context);
-    const explanation=explanationPrompt.test(words(question));
-    const resolved=explanation?words(question):recall(question,previous);
     const filters=selected();
-    if(previous&&resolved!==words(question)&&previous.filters&&previous.pageScope===JSON.stringify(filters))Object.assign(filters,previous.filters);
-    const entry={question,resolved,explanation,time:new Date().toISOString(),filters,thread:activeThread,pageScope:JSON.stringify(selected())};
+    const pageScope=JSON.stringify(filters);
+    const lastContext=past.find(x=>x.context);
+    const previous=lastContext?.pageScope===pageScope?lastContext:null;
+    const divisionAnswer=divisionQuestion(question,filters);
+    const explanation=!divisionAnswer&&explanationPrompt.test(words(question));
+    const resolved=explanation?words(question):recall(question,previous);
+    if(previous&&resolved!==words(question)&&previous.filters)Object.assign(filters,previous.filters);
+    const entry={question,resolved,explanation,time:new Date().toISOString(),filters,thread:activeThread,pageScope};
     askedQuestions.unshift(entry);askedQuestions.length=Math.min(askedQuestions.length,500);
     saveAskedQuestions();addChat(question,'user');chatInput.value='';
     const pending=addChat('Checking the sales data…');
@@ -793,22 +855,22 @@ main{padding:12px 11px 82px}
     busy.forEach(el=>el.disabled=true);
     try{
       const reminder=/\b(?:what did i ask|last question|previous question|last answer|previous answer|repeat that|what was my question)\b/.test(words(question));
-      let answer=reminder?(past[0]?past[0].question+'\n'+(past[0].answer||'Only the question was saved.'):'This is your first question in this chat.'):explanation?explainSales(question,past,filters):calculateAnswer(resolved,filters);
+      let answer=divisionAnswer??(reminder?(past[0]?past[0].question+'\n'+(past[0].answer||'Only the question was saved.'):'This is your first question in this chat.'):explanation?explainSales(question,past,filters):calculateAnswer(resolved,filters));
       let source=reminder?'From this chat':'Dashboard data';
       if(!answer && localAI){
-        pending.textContent='Asking the AI assistant…';
+        pending.textContent='Checking with the local AI assistant…';
         const history=past.filter(x=>x.context).slice(0,3).reverse().flatMap(x=>[{role:'user',content:x.question.slice(0,600)},{role:'assistant',content:x.answer.slice(0,950)}]);
-        const response=await fetch('./api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,history,filters}),signal:AbortSignal.timeout(45000)});
+        const response=await fetch('./api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,history:previous?history:[],filters}),signal:AbortSignal.timeout(45000)});
         const result=await response.json();
         if(!response.ok){
-          pending.textContent=(result.code==='credits'?'AI credits are exhausted. ':'AI is unavailable. ')+'Built-in answers still work. '+help;
+          pending.textContent=(result.code==='credits'?'The AI provider reports insufficient balance. ':result.code==='busy'?'The AI provider is temporarily limiting requests. ':result.code==='gemini_auth'?'Google Gemini could not authorize this request. ':result.code==='deepseek_auth'?'DeepSeek could not authorize this request. ':'AI is unavailable. ')+'Built-in answers still work. '+help;
           return;
         }
-        answer=result.answer;source='AI assistant';
+        answer=result.answer;source=result.provider==='deepseek'?'DeepSeek · Dashboard data':result.provider==='gemini'?'Google Gemini · Dashboard data':'AI assistant';
       }
       pending.textContent=answer?source+'\n'+answer:'I couldn’t match that question. '+help;
-      entry.context=!!answer&&!reminder&&!explanation&&source==='Dashboard data'&&answer.includes(' · ')&&!answer.startsWith('No data');
-      if(source==='AI assistant'&&answer)entry.context=true;
+      entry.context=!!answer&&!reminder&&!explanation&&!divisionAnswer&&source==='Dashboard data'&&answer.includes(' · ')&&!answer.startsWith('No data');
+      if((source==='AI assistant'||source.startsWith('Google Gemini')||source.startsWith('DeepSeek'))&&answer)entry.context=true;
     }catch{
       pending.textContent=(localAI?'AI is unavailable. ':'')+help;
     }finally{
@@ -903,7 +965,7 @@ main{padding:12px 11px 82px}
     const legend=parts.map((p,i)=>'<div class="donut-item"><span class="donut-swatch" style="background:'+colors[i%colors.length]+'"></span><span class="donut-name" title="'+esc(p.name)+'">'+esc(p.name)+'</span><span class="donut-share">'+(total?100*p.sales/total:0).toFixed(1)+'%</span></div>').join('');
     donut.innerHTML=total?'<div class="donut-layout"><svg class="sales-donut" viewBox="0 0 140 140" role="img" aria-label="Sales composition by '+labels[dimension]+'"><circle cx="70" cy="70" r="48" fill="none" stroke="#edf1f7" stroke-width="20"/>'+rings+'<text x="70" y="66" text-anchor="middle" font-size="9" fill="#8390a2">TOTAL SALES</text><text x="70" y="82" text-anchor="middle" font-size="11" font-weight="700" fill="#172235">'+esc(compact.format(total))+'</text></svg><div class="donut-legend">'+legend+'</div></div>':'<div class="viz-empty">No sales in this selection.</div>';
   }
-  function renderRankings(f){
+  function rankingRows(f){
     const dimension=$('rankDimension').value,metric=$('rankMetric').value;
     const source=dimension==='subcategory'?D.productFacts:D.facts;
     const filtered=source.filter(r=>matches(r,f,true));
@@ -917,6 +979,10 @@ main{padding:12px 11px 82px}
     });
     if(metric==='change')rows=rows.filter(r=>r.change!==null);
     rows.sort((a,b)=>(b[metric]??-Infinity)-(a[metric]??-Infinity));
+    return {rows,dimension,metric,baseYear};
+  }
+  function renderRankings(f){
+    const {rows,dimension,metric,baseYear}=rankingRows(f);
     $('rankSubtitle').textContent=rows.length+' groups · '+baseYear+' · Change compares 2022 with 2023 where both years have data.';
     renderRankingVisuals(rows,dimension,metric,baseYear);
     const names=['Rank',$('rankDimension').selectedOptions[0].text,'Sales','Profit','Margin','Profit Δ 2022→2023'];
@@ -1013,12 +1079,17 @@ main{padding:12px 11px 82px}
     if(!rows.length){document.getElementById('shippingChart').innerHTML='<div class="bar-empty">No matching records</div>';return;}
     const max=Math.max(1,...rows.map(r=>r.shippingCost));document.getElementById('shippingChart').innerHTML=rows.map(r=>'<div class="bar-row" title="'+esc(r.value)+' · Shipping '+fmt.format(r.shippingCost)+' · '+(r.sales?100*r.shippingCost/r.sales:0).toFixed(2)+'% of mode sales · Profit '+fmt.format(r.profit)+'"><div class="bar-info"><div class="bar-name">'+esc(r.value)+'</div><div class="bar-detail">Shipping '+fmt.format(r.shippingCost)+' · '+(r.sales?100*r.shippingCost/r.sales:0).toFixed(2)+'% of mode sales · Profit '+fmt.format(r.profit)+'</div></div><div class="bar-track"><div class="bar-fill" style="width:'+Math.max(1,100*r.shippingCost/max)+'%"></div></div></div>').join('');
   }
-  function renderDiscounts(f){
+  function discountRows(f){
     let rows=combine(D.discountFacts.filter(r=>matches(r,f)),r=>r.discount).map(r=>({...r,rate:Number(r.discount)}));const rare=rows.filter(r=>r.records<5),common=rows.filter(r=>r.records>=5);if(rare.length){const other=combine(rare,()=> 'Other')[0];common.push({...other,rate:null});}rows=common.sort((a,b)=>a.rate===null?1:b.rate===null?-1:a.rate-b.rate);
+    return rows;
+  }
+  function renderDiscounts(f){
+    const rows=discountRows(f);
     document.getElementById('discountChart').innerHTML=rows.length?'<table class="data-table"><thead><tr><th>Rate</th><th>Sales</th><th>Margin</th><th>Lines</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+(r.rate===null?'Other'+(r.records<5?' (&lt;5 lines)':''):(r.rate*100).toFixed(0)+'%')+'</td><td>'+fmt.format(r.sales)+'</td><td>'+(r.records<5?'—':(r.sales?100*r.profit/r.sales:0).toFixed(1)+'%')+'</td><td>'+whole.format(r.records)+'</td></tr>').join('')+'</tbody></table>':'<div class="bar-empty">No matching records</div>';
   }
   function update(){
     const f=selected();
+    $('chatFilters').textContent='Dashboard filters · '+scopeLabel(f);
     const core=D.facts.filter(r=>matches(r,f));
     const totals={sales:sum(core,'sales'),profit:sum(core,'profit'),quantity:sum(core,'quantity'),records:sum(core,'records')};
     document.getElementById('salesKpi').textContent=fmt.format(totals.sales);
@@ -1047,10 +1118,14 @@ main{padding:12px 11px 82px}
   document.getElementById('exportCsv').addEventListener('click',()=>{
     const f=selected(),core=D.facts.filter(r=>matches(r,f)),products=D.productFacts.filter(r=>matches(r,f)),monthly=combine(D.monthFacts.filter(r=>matches(r,f)),r=>r.year+'|'+r.month).sort((a,b)=>a.year-b.year||monthOrder.indexOf(a.month)-monthOrder.indexOf(b.month));
     const grouped=(rows,key)=>combine(rows,key);
-    const annual=grouped(core,r=>r.year),category=grouped(core,r=>r.category),segments=grouped(core,r=>r.segment),divisions=grouped(core,r=>r.division),districts=grouped(core,r=>r.district),shipping=grouped(core,r=>r.shipMode),subcategories=grouped(products,r=>r.subcategory),discount=grouped(D.discountFacts.filter(r=>matches(r,f)),r=>r.discount);
-    const lines=[['Section','Year','Dimension','Rate','Sales (MYR)','Profit (MYR)','Margin (%)','Units','Shipping Cost (MYR)','Records']];
-    const add=(section,r,dimension,rate='')=>lines.push([section,['Annual performance','Monthly'].includes(section)?r.year:(f.year==='all'?'All years':f.year),dimension??'',rate,r.sales??'',r.profit??'',r.sales?100*r.profit/r.sales:'',r.quantity??'',r.shippingCost??'',r.records??'']);
-    annual.forEach(r=>add('Annual performance',r,'All dimensions'));monthly.forEach(r=>add('Monthly',r,r.month));category.forEach(r=>add('Category',r,r.category));segments.forEach(r=>add('Segment',r,r.segment));divisions.forEach(r=>add('Division',r,r.division));districts.forEach(r=>add('District',r,r.district));shipping.forEach(r=>add('Shipping mode',r,r.shipMode));subcategories.forEach(r=>add('Product sub-category',r,r.subcategory));discount.forEach(r=>add('Discount',r,'',Number(r.discount)*100));
+    const annual=grouped(core,r=>r.year),category=grouped(core,r=>r.category),segments=grouped(core,r=>r.segment),divisions=grouped(core,r=>r.division),districts=grouped(core,r=>r.district),shipping=grouped(core,r=>r.shipMode),subcategories=grouped(products,r=>r.subcategory),discount=discountRows(f);
+    const lines=[['Section','Year','Dimension','Rate','Sales (MYR)','Profit (MYR)','Margin (%)','Units','Shipping Cost (MYR)','Sales lines','Profit change 2022 to 2023 (MYR)','Dashboard filters']];
+    const add=(section,r,dimension,rate='',omitMargin=false)=>lines.push([section,['Annual performance','Monthly'].includes(section)?r.year:(f.year==='all'?'All years':f.year),dimension??'',rate,r.sales?.toFixed(2)??'',r.profit?.toFixed(2)??'',r.sales&&!omitMargin?(100*r.profit/r.sales).toFixed(1):'',r.quantity??'',r.shippingCost?.toFixed(2)??'',r.records??'',r.change?.toFixed(2)??'',scopeLabel(f)]);
+    const overview=grouped(core,()=>0)[0];
+    if(overview)add('Overview',overview,'Selected records');
+    annual.forEach(r=>add('Annual performance',r,'All dimensions'));monthly.forEach(r=>add('Monthly',r,r.month));category.forEach(r=>add('Category',r,r.category));segments.forEach(r=>add('Segment',r,r.segment));divisions.forEach(r=>add('Division',r,r.division));districts.forEach(r=>add('District',r,r.district));shipping.forEach(r=>add('Shipping mode',r,r.shipMode));subcategories.forEach(r=>add('Product sub-category',r,r.subcategory));discount.forEach(r=>add('Discount',r,r.rate===null?'Other':'Discount rate',r.rate===null?'':r.rate*100,r.records<5));
+    const ranked=rankingRows(f);
+    ranked.rows.forEach(r=>add('Rankings · '+$('rankDimension').selectedOptions[0].text,r,r.name));
     const csv=lines.map(row=>row.map(v=>'"'+String(typeof v==='string'&&/^[=+@-]/.test(v)?"'"+v:v).replace(/"/g,'""')+'"').join(',')).join('\r\n'),blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='retail-sales-summary-'+(f.year==='all'?'all-years':f.year)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
   $('mixKey').onchange=update;
@@ -1064,7 +1139,7 @@ main{padding:12px 11px 82px}
   }
   $('share').onclick=()=>{
     const link=new URL(publicUrl);
-    link.searchParams.set('v','sales-explanations');
+    link.searchParams.set('v','divisions-aligned');
     for(const key of shareKeys)if($(key).selectedIndex>0)link.searchParams.set(key,$(key).value);
     const message=['Retail Sales & Profitability Dashboard',$('filterContext').textContent,'Sales '+$('salesKpi').textContent+' · Profit '+$('profitKpi').textContent+' · Margin '+$('marginKpi').textContent,'Published dashboard',link.href].join('\n');
     window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
