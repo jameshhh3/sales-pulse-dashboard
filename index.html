@@ -617,6 +617,7 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
   }
 
   const revisionPrompt=/^(?:(?:it|this|that|the explanation|the answer|your explanation|your answer) (?:is |was |s )?)?(?:not good enough|not enough detail|too vague|too basic|explain better|explain more|explain it better|explain(?: it| this| that| the result)? in (?:more |greater )?detail|give me more detail(?:s)?|more detail(?:s)?|dig deeper|go deeper|be more specific|try again|elaborate)(?: please)?$/;
+  const genericExplanation=/^(?:please )?(?:why(?: (?:it|this|that))?(?: is| was)?(?: so)?(?: low| high| lower| higher)?|(?:explain|elaborate)(?: (?:it|that|this|more|further|the last result|the previous result|the last answer|the previous answer))?)(?: please)?$/;
   const explanationPrompt=/\b(?:why|explain|reasons?|what drove|what caused)\b/;
   const isExplanation=question=>explanationPrompt.test(words(question))||revisionPrompt.test(words(question));
 
@@ -656,7 +657,7 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
 
   function resolveExplanation(question, previous, filters){
     const prompt=words(question);
-    const reuse=revisionPrompt.test(prompt)||/^(?:please )?(?:why(?: (?:it|this|that))?(?: is| was)?(?: so)?(?: low| high| lower| higher)?|(?:explain|elaborate)(?: (?:it|that|this|more|further|the last result|the previous result|the last answer|the previous answer))?)(?: please)?$/.test(prompt);
+    const reuse=revisionPrompt.test(prompt)||genericExplanation.test(prompt);
     if(reuse){
       for(const entry of previous){
         if(entry.explanationBasis){
@@ -1203,15 +1204,18 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
     try{
       const reminder=!explanation&&/\b(?:what did i ask|last question|previous question|last answer|previous answer|repeat that|what was my question)\b/.test(words(question));
       const method=diagnosticMethod(question);
-      const previousItem=revisionPrompt.test(words(question))?past[0]?.diagnosticItem:null;
+      const prompt=words(question);
+      const previousItem=revisionPrompt.test(prompt)||genericExplanation.test(prompt)?past[0]?.diagnosticItem:null;
       const privateQuestion=/\b(?:distinct orders?|distinct order ids?|how many orders|order count|loss lines?|loss line rate|loss making|negative lines?|negative profit lines?|loss leakage|profit leakage|profitable lines|products? lost money|products? are losing money|item|product name|sku|named product)\b/.test(words(question));
       let answer=divisionAnswer??method??(reminder?(past[0]?past[0].question+'\n'+(past[0].answer||'Only the question was saved.'):'This is your first question in this chat.'):explanation?explainSales(question,past,filters,entry):calculateAnswer(resolved,filters));
       let source=reminder?'From this chat':'Dashboard data';
       if(localAI&&!divisionAnswer&&!reminder&&!method&&(previousItem||privateQuestion||(!entry.explanationBasis&&(explanation||!answer)))){
-        const result=await requestChat({mode:'diagnostics',question,filters:previousItem?past[0].filters:filters,previousItem});
+        const diagnosticQuestion=previousItem?past[0].diagnosticQuestion||past[0].question:question;
+        const result=await requestChat({mode:'diagnostics',question:diagnosticQuestion,filters:previousItem?past[0].filters:filters,previousItem});
         if(result.answer){
           answer=result.answer;
           entry.diagnosticItem=result.item;
+          entry.diagnosticQuestion=diagnosticQuestion;
           if(previousItem)entry.filters=past[0].filters;
           delete entry.explanationBasis;
           source='Local MIS diagnostic';
