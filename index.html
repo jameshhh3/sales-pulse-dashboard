@@ -349,6 +349,7 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
   <footer class="footer"><span id="footerSummary"></span><span>Retail Sales &amp; Profitability Dashboard · MYR</span></footer>
 </main>
 <script src="./data.js?v=mis-20261219"></script>
+<script src="./supabase-config.js"></script>
 <button class="chat-launch" id="chatLaunch" type="button" aria-expanded="false" aria-controls="chatPanel">✦ Ask about your data</button>
 <section class="chat-panel" id="chatPanel" aria-label="Sales data assistant">
   <header class="chat-head"><div><strong>Sales Data Assistant</strong><small><button type="button" id="profileLabel">Set my name</button></small></div><div class="chat-head-actions"><button class="chat-history-toggle" id="apiSettingsToggle" type="button" aria-expanded="false" aria-controls="apiSettingsView">API key</button><button class="chat-history-toggle" id="chatHistoryToggle" type="button" aria-expanded="false">Questions</button><button class="chat-close" id="chatClose" aria-label="Close chat" type="button">×</button></div></header>
@@ -384,9 +385,26 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
   <div class="chat-note">Up to 500 questions and answers are saved here. Start a new chat to change topics.</div>
 </section>
 <script>
-(function(){
+(async function(){
   const $=id=>document.getElementById(id);
-  const D=window.SALES_DATA;
+  let D=window.SALES_DATA;
+  const cloud=window.SALES_SUPABASE;
+  if(window.MIS_STALE===undefined&&cloud&&/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(cloud.url)&&cloud.publishableKey?.startsWith('sb_publishable_')){
+    try{
+      const origin=new URL(cloud.url).origin;
+      const response=await fetch(origin+'/rest/v1/retail_sales_dashboard?id=eq.retail-sales&select=payload&limit=1',
+        {headers:{apikey:cloud.publishableKey},signal:AbortSignal.timeout(5000),redirect:'error'});
+      if(!response.ok)throw new Error('Supabase returned HTTP '+response.status);
+      const [{payload}={}] = await response.json();
+      if(!payload?.summary?.records||!Array.isArray(payload.facts)||!Array.isArray(payload.monthFacts)||!Array.isArray(payload.productFacts)||!Array.isArray(payload.discountFacts)){
+        throw new Error('Invalid Supabase snapshot');
+      }
+      D=payload;
+      window.MIS_SOURCE='Supabase';
+    }catch{
+      window.MIS_CLOUD_WARNING=true;
+    }
+  }
   if(!D){$('warning').hidden=false;$('warning').textContent='Sales data could not load. Refresh the page or extract index.html and data.js to the same folder.';return;}
   const expand=(rows,keys)=>rows.map(a=>Object.fromEntries(keys.map((k,i)=>[k,a[i]])));
   D.facts=expand(D.facts,['year','segment','category','division','district','shipMode','sales','profit','quantity','shippingCost','records']);
@@ -408,10 +426,12 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
   const date=D.summary.sourceDate?new Date(D.summary.sourceDate+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'5 Dec 2026';
   const coverage=new Set(D.monthFacts.map(r=>r.year+'-'+r.month)).size;
   $('subtitle').textContent='MIS DATA · '+years[0]+'–'+years.at(-1)+' · '+coverage+' months · '+date;
-  $('qualityNote').textContent='MIS DATA · Raw Data worksheet · '+whole.format(D.summary.records)+' lines. '+(window.MIS_STALE===false?'Loaded from the local workbook.':'This page uses a saved summary.')+' The workbook was last modified on '+date+'.';
+  const sourceNote=window.MIS_SOURCE==='Supabase'?'Loaded from Supabase.':window.MIS_STALE===false?'Loaded from the local workbook.':'This page uses a saved summary.';
+  $('qualityNote').textContent='MIS DATA · Raw Data worksheet · '+whole.format(D.summary.records)+' lines. '+sourceNote+' The workbook was last modified on '+date+'.';
   $('checks').textContent=D.summary.missingBaseMargin+' lines lack product base margin. That field is excluded from these calculations.'+(D.summary.conflictingOrders?' '+D.summary.conflictingOrders+' order IDs have multiple customer names. The dashboard counts sales lines.':'');
   $('footerSummary').textContent=whole.format(D.summary.records)+' sales lines · '+whole.format(D.summary.units)+' units · '+coverage+' reported months';
   if(window.MIS_STALE){$('warning').hidden=false;$('warning').textContent='Workbook refresh failed. Showing saved figures. Check that MIS DATA contains one Excel workbook with the Raw Data sheet.';}
+  if(window.MIS_CLOUD_WARNING){$('warning').hidden=false;$('warning').textContent='Supabase is unavailable. Showing the last available sales snapshot.';}
   function selected(){return{year:yearEl.value,segment:segmentEl.value,category:categoryEl.value,division:divisionEl.value,shipMode:shipModeEl.value};}
   const chatPanel=document.getElementById('chatPanel'),chatLaunch=document.getElementById('chatLaunch'),chatLog=document.getElementById('chatLog'),chatInput=document.getElementById('chatInput');
   const localAI = location.protocol==='http:' && ['127.0.0.1','localhost'].includes(location.hostname) && window.MIS_STALE!==undefined;
@@ -1165,7 +1185,7 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
   document.querySelectorAll('.chat-suggestions button').forEach(b=>b.onclick=()=>{chatInput.value=b.dataset.question;$('chatForm').requestSubmit();});
   async function requestChat(input){
     const response=await fetch('./api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify(input),signal:AbortSignal.timeout(45000)});
+      body:JSON.stringify({...input,revision:window.MIS_REVISION}),signal:AbortSignal.timeout(45000)});
     const result=await response.json();
     if(!response.ok)throw Object.assign(new Error(result.error||'The local AI assistant is unavailable.'),{code:result.code});
     return result;
@@ -1536,7 +1556,7 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
   }
   $('share').onclick=()=>{
     const link=new URL(publicUrl);
-    link.searchParams.set('v','diagnostic-report');
+    link.searchParams.set('v','supabase-dashboard');
     for(const key of shareKeys)if($(key).selectedIndex>0)link.searchParams.set(key,$(key).value);
     const message=['Retail Sales & Profitability Dashboard',$('filterContext').textContent,'Sales '+$('salesKpi').textContent+' · Profit '+$('profitKpi').textContent+' · Margin '+$('marginKpi').textContent,'Published dashboard',link.href].join('\n');
     window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
