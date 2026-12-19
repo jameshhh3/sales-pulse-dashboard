@@ -62,6 +62,9 @@ button:focus-visible,select:focus-visible{outline:3px solid #48b9aa;outline-offs
 .quality-mark{font-weight:800;color:#c28128;font-size:15px;line-height:1}
 .footer{display:flex;justify-content:space-between;gap:20px;color:#8190a1;font-size:11px;margin:22px 2px 0}
 .visually-hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.chat-launch{position:fixed;right:22px;bottom:22px;z-index:30;border:0;border-radius:999px;height:54px;padding:0 20px;background:linear-gradient(135deg,#0e9384,#5274e8);color:#fff;box-shadow:0 12px 30px #123c4d44;font-size:14px}.chat-launch:hover{background:linear-gradient(135deg,#087d70,#405fd0);transform:translateY(-2px)}
+.chat-head-actions{display:flex;gap:7px;align-items:center}.chat-history-toggle{height:31px;padding:0 10px;background:#ffffff17;border-color:#ffffff35;color:#fff;font-size:10px}.chat-history-view{display:none;min-height:0;overflow:auto;background:#f7f9fc;padding:12px}.chat-history-view.open{display:block}.chat-history-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}.chat-history-toolbar strong{font-size:12px}.chat-history-toolbar button{height:30px;padding:0 9px;font-size:10px}.chat-history-list{display:flex;flex-direction:column;gap:7px}.chat-history-item{width:100%;height:auto;text-align:left;white-space:normal;padding:10px 11px;background:#fff;border-color:#e3e9f0;line-height:1.4}.chat-history-question{font-size:11px;color:#26364b}.chat-history-date{display:block;font-size:9px;color:#8491a3;margin-top:4px}.chat-history-empty{padding:24px 10px;text-align:center;color:#758398;font-size:11px}.chat-history-viewing .chat-log,.chat-history-viewing .chat-suggestions,.chat-history-viewing .chat-form,.chat-history-viewing .chat-note{display:none}.chat-history-viewing{grid-template-rows:auto auto 1fr}
+.chat-panel{position:fixed;right:22px;bottom:88px;z-index:31;width:min(410px,calc(100vw - 28px));height:min(620px,calc(100dvh - 120px));display:none;grid-template-rows:auto auto 1fr auto auto;background:#fff;border:1px solid #dce5ed;border-radius:18px;box-shadow:0 20px 60px #10223833;overflow:hidden}.chat-panel.open{display:grid}.chat-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;background:linear-gradient(120deg,#10253a,#174a57);color:white}.chat-head strong{font-size:14px}.chat-head small{display:block;color:#c5d8df;font-size:11px;margin-top:2px}.chat-close{height:32px;width:32px;padding:0;border:0;background:#ffffff20;color:white;font-size:20px}.chat-scope{padding:8px 14px;background:#edf7f6;color:#386b69;font-size:10px}.chat-log{padding:14px;overflow:auto;display:flex;flex-direction:column;gap:10px;background:#f7f9fc}.chat-msg{max-width:90%;padding:10px 12px;border-radius:13px;background:white;border:1px solid #e5ebf1;color:#27374a;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}.chat-msg.user{align-self:flex-end;background:#e7f5f3;border-color:#cce9e5}.chat-msg.error{border-color:#f0c9c7;background:#fff7f6;color:#9f3831}.chat-suggestions{padding:9px 12px;display:flex;gap:7px;overflow:auto;border-top:1px solid #edf0f4}.chat-suggestions button{height:auto;min-height:30px;padding:6px 9px;white-space:nowrap;font-size:10px}.chat-form{display:flex;gap:8px;padding:10px;border-top:1px solid #edf0f4;background:white}.chat-form textarea{flex:1;resize:none;min-width:0;height:42px;max-height:100px;padding:10px;border:1px solid #d8e0e8;border-radius:10px;font:12px/1.4 inherit;color:var(--ink)}.chat-form button{height:42px;background:#0e9384;color:white;border-color:#0e9384}.chat-note{padding:0 12px 10px;color:#8693a4;font-size:9px;background:#fff}
 @media(max-width:980px){.span-8,.span-4,.span-6{grid-column:span 12}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.insight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.source-chip{display:none}.annual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ranking-visuals{grid-template-columns:1fr}}
 @media(max-width:620px){main{padding:24px 14px 30px}.topbar{padding:14px 16px;align-items:flex-start;flex-direction:column;gap:5px}.brand{font-size:11px}.hero{align-items:flex-start;flex-direction:column}.toolbar{gap:9px}.filter-help{font-size:10px;margin-bottom:1px}.filter{flex:1;min-width:calc(50% - 6px)}.toolbar .context{order:5;width:100%;margin-left:0;padding:3px 0}.kpis{gap:9px}.insight-grid{grid-template-columns:1fr}.kpi{padding:14px}.kpi-value{font-size:21px}.grid{gap:10px}.panel{padding:15px 14px}.bar-row{grid-template-columns:minmax(88px,.9fr) minmax(90px,1.1fr);gap:10px}.footer{flex-direction:column;gap:5px}.annual-grid{grid-template-columns:1fr 1fr}.rank-head{align-items:flex-start;flex-direction:column}.rank-controls{width:100%;flex-wrap:wrap}.rank-controls label{flex:1;min-width:140px}.rank-controls select{width:100%;max-width:none}.rank-table{font-size:10px}.rank-table th,.rank-table td{padding:7px 5px}}
 @media(max-width:620px){.ranking-visuals{grid-template-columns:1fr}.donut-layout{grid-template-columns:130px minmax(0,1fr);min-height:160px}.sales-donut{width:130px;height:130px}.rank-plot-row{grid-template-columns:minmax(82px,.9fr) minmax(48px,1.2fr) minmax(65px,.8fr);gap:5px}.rank-bars{max-height:320px}.rank-plot-value{font-size:9px}}
@@ -70,6 +73,17 @@ button:focus-visible,select:focus-visible{outline:3px solid #48b9aa;outline-offs
 @media(max-width:620px){.rank-table{width:100%;min-width:0;table-layout:fixed;font-size:10px}.rank-table thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.rank-table tbody{display:grid;gap:8px}.rank-table tbody tr{display:grid;grid-template-columns:minmax(0,.65fr) minmax(0,1.7fr);gap:0 10px;padding:6px 10px;border:1px solid #e8edf4;border-radius:10px;background:linear-gradient(145deg,#fff,#fafbff)}.rank-table tbody td{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:6px 2px;border-bottom:1px solid #f0f3f7;text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:10px}.rank-table tbody td::before{content:attr(data-label);display:block;margin-bottom:2px;color:#8692a3;font-size:8px;font-weight:750;letter-spacing:.04em;text-transform:uppercase}.rank-table tbody td:nth-child(1){grid-column:1;grid-row:1}.rank-table tbody td:nth-child(2){grid-column:2;grid-row:1;min-width:0}.rank-table tbody td:nth-child(3){grid-column:1;grid-row:2}.rank-table tbody td:nth-child(4){grid-column:2;grid-row:2}.rank-table tbody td:nth-child(5){grid-column:1;grid-row:3}.rank-table tbody td:nth-child(6){grid-column:2;grid-row:3}.rank-table tbody td:last-child{border-bottom:0}.rank-name{min-width:0}.rank-bar{display:none}#rankTable.table-wrap{overflow:visible}.mobile-scroll-note{display:block}}
 @media(max-width:420px){.kpi{padding:11px 9px}.kpi-value{font-size:15px;overflow-wrap:anywhere}.annual-grid{grid-template-columns:1fr}.annual-sales{font-size:12px;overflow-wrap:anywhere}.annual-meta{font-size:10px}}
 @media print{body{background:#fff}.topbar{padding:12px 0;background:#0b1220!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}main{max-width:none;padding:14px 0}.toolbar button,.toolbar select,.toolbar .filter,.rank-controls{display:none}.toolbar{padding:8px}.card{box-shadow:none;break-inside:avoid}.grid{gap:8px}.panel{padding:12px}.footer{margin-top:12px}.quality{break-inside:avoid}}
+.chat-panel{grid-template-rows:auto auto minmax(0,1fr) auto auto auto}
+.chat-panel.chat-history-viewing{grid-template-rows:auto auto minmax(0,1fr)}
+.chat-msg{flex-shrink:0;font-size:13px}
+.chat-log{min-height:0}
+.chat-scope,.chat-note,.chat-suggestions button,.chat-history-question{font-size:12px;line-height:1.4}
+.chat-note{color:#516174}
+.chat-form textarea{font:inherit;font-size:16px}
+.chat-suggestions{flex-wrap:wrap}
+@media(max-width:620px){.chat-panel{bottom:10px;right:10px;width:calc(100vw - 20px);height:calc(100dvh - 20px)}.chat-head{padding:11px;gap:5px}.chat-head small{display:none}.chat-launch{right:12px;bottom:12px}.chat-suggestions{padding:6px;gap:4px}.chat-suggestions button{font-size:11px;padding:5px}.chat-note{font-size:11px}}
+@media(max-height:510px){.chat-suggestions,.chat-note{display:none}.chat-panel{bottom:6px;height:calc(100dvh - 12px)}}
+@media print{.chat-panel.open,.chat-launch{display:none}}
 </style>
 </head>
 <body>
@@ -169,6 +183,16 @@ button:focus-visible,select:focus-visible{outline:3px solid #48b9aa;outline-offs
   <footer class="footer"><span id="footerSummary"></span><span>Currency display: MYR (user-confirmed); source currency is unspecified. Dashboard build: 5 Dec 2026.</span></footer>
 </main>
 <script src="./data.js?v=sales-performance-visuals-20261205"></script>
+<button class="chat-launch" id="chatLaunch" type="button" aria-expanded="false" aria-controls="chatPanel">✦ Ask about your data</button>
+<section class="chat-panel" id="chatPanel" aria-label="Sales data assistant">
+  <header class="chat-head"><div><strong>Sales Data Assistant</strong><small>Sales, profit and performance</small></div><div class="chat-head-actions"><button class="chat-history-toggle" id="chatHistoryToggle" type="button" aria-expanded="false">Questions</button><button class="chat-close" id="chatClose" aria-label="Close chat" type="button">×</button></div></header>
+  <div class="chat-scope" id="chatScope">Answers use your dashboard’s current filters.</div>
+  <div class="chat-log" id="chatLog" role="log" aria-live="polite"><div class="chat-msg">Hi! Ask about sales, profit, margin, units, freight, or rankings. Try “Kuching and Sri Aman sales by year”.</div></div>
+  <section class="chat-history-view" id="chatHistoryView" aria-label="Questions asked"><div class="chat-history-toolbar"><strong id="chatHistoryTitle">Question history</strong><button id="chatHistoryBack" type="button">Back to chat</button><button id="chatHistoryClear" type="button">Clear</button></div><div class="chat-history-list" id="chatHistoryList"></div></section>
+  <div class="chat-suggestions"><button type="button" data-question="What were annual sales, profit, and margin?">Annual performance</button><button type="button" data-question="Which product category had the highest profit?">Top category</button><button type="button" data-question="Compare sales and profit by year.">Year comparison</button></div>
+  <form class="chat-form" id="chatForm"><label class="visually-hidden" for="chatInput">Ask a question about sales data</label><textarea id="chatInput" maxlength="1200" placeholder="Ask a question…" required></textarea><button id="chatSend" type="submit">Send</button></form>
+  <div class="chat-note">Questions are saved in this browser. Answers use grouped data and current filters unless you specify a different year or group.</div>
+</section>
 <script>
 (function(){
   const D=window.SALES_DATA;
@@ -193,6 +217,202 @@ button:focus-visible,select:focus-visible{outline:3px solid #48b9aa;outline-offs
   document.getElementById('footerSummary').textContent=whole.format(D.summary.records)+' sales lines · '+whole.format(D.summary.units)+' units · full-year comparisons through Dec';
 
   function selected(){return{year:yearEl.value,segment:segmentEl.value,category:categoryEl.value,division:divisionEl.value,shipMode:shipModeEl.value};}
+  const chatPanel=document.getElementById('chatPanel'),chatLaunch=document.getElementById('chatLaunch'),chatLog=document.getElementById('chatLog'),chatInput=document.getElementById('chatInput');
+  const localAI = location.protocol==='http:' && ['127.0.0.1','localhost'].includes(location.hostname);
+  const chatScope=document.getElementById('chatScope');
+  chatScope.textContent=localAI?'Built-in calculations · AI for other questions':'Built-in calculations · No server required';
+  const help='Try “Sales by division in 2023”, “Annual profit and margin” or “Top 5 subcategories by sales”. Use the dashboard filters to narrow the results.';
+  const words = value => String(value).toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim();
+  const choices = {
+    division:D.divisions, segment:D.segments, category:D.categories, shipMode:D.shipModes,
+    district:[...new Set(D.facts.map(r=>r.district))],
+    subcategory:[...new Set(D.productFacts.map(r=>r.subcategory))]
+  };
+  const groupPatterns = {
+    subcategory:/\bsub ?categor(?:y|ies)\b/, district:/\bdistricts?\b/, division:/\bdivisions?\b/,
+    segment:/\bsegments?\b/, shipMode:/\b(?:(?:ship|shipping|delivery) (?:modes?|methods?))\b/,
+    category:/\bcategor(?:y|ies)\b/, month:/\bmonth(?:ly|s)?\b/
+  };
+  function calculateAnswer(question,filters){
+    const q=words(question);
+    if(question.includes('%') && !/margin/.test(q))return null;
+    if(/\b(how many years|number of years|years covered|which years|what years|year range|date range)\b/.test(q)){
+      return 'The full file covers '+years.length+' years ('+years.join(', ')+'), with '+D.summary.monthsPerYear+' months per year.';
+    }
+    if(/^(hello|hi|hey|help|what can i ask)$/.test(q))return help;
+    if(/\b(why|forecast|predict|recommend|explain|average|mean|median|share|ratio|discount|target|budget|exclude|except|excluding|quarter|q[1-4]|orders?|customers?|per unit|per sale|per line|how to|how can|last year|this year|today|yesterday|between months)\b/.test(q))return null;
+    let requested=[...new Set((q.match(/\b(?:19|20)\d\d\b/g)||[]).map(Number))].sort();
+    if(requested.some(y=>!years.includes(y)))return 'Available years in this file are '+years.join(', ')+'. Please choose one of these years.';
+    if(requested.length===2 && /\b(?:to|through|between)\b/.test(q))requested=years.filter(y=>y>=requested[0] && y<=requested[1]);
+    const annual=/\b(?:which year|best year|worst year|annual|annually|yearly|years|by year|per year|every year|each year|sum of year|year on year|year over year|yoy)\b/.test(q);
+    const change=/\b(?:change|growth|grew|increase|decrease|difference|decline|yoy|year on year|year over year)\b/.test(q);
+    if(change && requested.length<2){
+      const end=requested[0]||Number(filters.year)||years.at(-1);
+      if(!years.includes(end-1))return 'There is no earlier year for comparison in this file.';
+      requested=[end-1,end];
+    }
+    const selectedYears=requested.length?requested:annual||filters.year==='all'?years:[Number(filters.year)];
+    const named={};
+    let rest=' '+q+' ';
+    for(const [key,values] of Object.entries(choices)){
+      const found=values.filter(v=>rest.includes(' '+words(v)+' '));
+      if(found.length)named[key]=found;
+      for(const value of found)rest=rest.replaceAll(' '+words(value)+' ',' ');
+    }
+    const monthNames='january february march april may june july august september october november december'.split(' ');
+    const months=monthOrder.filter((m,i)=>new RegExp('\\b(?:'+monthNames[i]+'|'+m.toLowerCase()+'|'+m.slice(0,3).toLowerCase()+')\\b').test(q));
+    if(months.length)named.month=months;
+    if(months.length>1 && /\b(?:to|through|between)\b/.test(q))return null;
+    const dimensions=Object.keys(groupPatterns).filter(k=>groupPatterns[k].test(rest) && !(k==='category' && groupPatterns.subcategory.test(rest)));
+    const multiple=Object.keys(named).filter(k=>named[k].length>1);
+    const groups=[...new Set([...dimensions.filter(k=>!named[k]),...multiple])];
+    const dimension=groups[0];
+    const special=['month','subcategory','district'].filter(k=>named[k]||groups.includes(k));
+    if(special.length>1)return 'The file has separate summaries for months, districts and subcategories. Please choose one of those breakdowns at a time.';
+    if(groups.length>1)return null;
+    const table=named.month||dimension==='month'?D.monthFacts:named.subcategory||dimension==='subcategory'?D.productFacts:D.facts;
+    const active={...named};
+    for(const k of Object.keys(choices)){
+      if(!active[k] && filters[k] && filters[k]!=='all')active[k]=[filters[k]];
+    }
+    const scope=[selectedYears.length===years.length?'All years ('+years[0]+'–'+years.at(-1)+')':selectedYears.join(', '),...Object.values(active).map(v=>v.join(' + '))].join(' · ');
+    const measures=[];
+    if(/\b(sales?|revenue|turnover)\b/.test(q))measures.push('sales');
+    if(/\b(profit|profits|profitable|profitability|loss|losses|losing)\b/.test(q.replace(/profit margin/g,'margin')))measures.push('profit');
+    if(/\bmargins?\b/.test(q))measures.push('margin');
+    if(/\b(units?|quantity|quantities|qty)\b/.test(q))measures.push('quantity');
+    if(/\b(freight|shipping costs?|shipping fees?|delivery costs?)\b/.test(q))measures.push('shippingCost');
+    if(/\b(lines?|records?|rows?)\b/.test(q))measures.push('records');
+    if(!measures.length){
+      if(!/\b(summary|overview|performance|sum|totals?)\b/.test(q) && !Object.keys(named).length)return null;
+      measures.push('sales','profit','margin');
+    }
+    const rank=/\b(top|bottom|most|least|best|worst|highest|lowest|largest|smallest|rank|ranked|ranking|leading|biggest)\b/.test(q);
+    const loss=/\b(loss|losses|losing)\b/.test(q);
+    if(rank && !dimension && !/\byears?\b/.test(q))return null;
+    // Unrecognized names or constraints must never turn into an unfiltered total.
+    const remaining=rest.replace(/\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/g,' ')
+      .replace(/\b(?:how|many|much|what|were|was|is|are|the|in|of|for|on|from|by|at|to|and|or|a|an|my|our|this|me|i|can|could|you|please|pls|tell|give|show|list|find|get|know|calculate|display|report|provide|had|has|have|did|do|made|generated|earned|sold|which|with|s|vs|versus|compare|comparing|comparison|between|through|across|all|combined|overall|file|data|dashboard|filtered|current|selection|per|each|every|breakdown|break|down|split|full|sum|totals?|summary|overview|performance|trend|annual|annually|yearly|years?|over|month(?:ly|s)?|product|sub|subcategor(?:y|ies)|categor(?:y|ies)|divisions?|districts?|customer|segments?|ship|shipping|delivery|modes?|methods?|sales?|revenue|turnover|profits?|profitable|profitability|loss|losses|losing|margins?|units?|quantity|quantities|qty|freight|costs?|fees?|lines?|records?|rows?|top|bottom|most|least|best|worst|highest|lowest|largest|smallest|rank|ranked|ranking|leading|biggest|change|growth|grew|increase|decrease|difference|decline|yoy|percentage|percent|rm|myr|20\d\d)\b/g,' ')
+      .replace(/\s+/g,' ').trim();
+    if(remaining && !(rank && /^\d{1,2}$/.test(remaining)))return null;
+    const rows=table.filter(r=>selectedYears.includes(r.year) && Object.entries(active).every(([k,v])=>v.includes(r[k])));
+    if(!rows.length)return 'No data for '+scope+'. Try clearing the dashboard filters.';
+    const labels={sales:'Sales',profit:'Profit',margin:'Margin',quantity:'Units',records:'Sales lines',shippingCost:'Freight'};
+    const value=(r,k)=>k==='margin'?(r.sales?100*r.profit/r.sales:null):r[k];
+    const format=(n,k,delta=false)=>n===null?'n/a':(delta&&n>0?'+':'')+
+      (k==='margin'?n.toFixed(1)+(delta?' pp':'%'):['records','quantity'].includes(k)?whole.format(n):fmt.format(n));
+    const describe=r=>measures.map(k=>labels[k]+' '+format(value(r,k),k)).join(' · ');
+    function changes(first,last){
+      return measures.map(k=>{
+        const a=value(first,k), b=value(last,k);
+        if(a===null||b===null)return labels[k]+' n/a';
+        return labels[k]+' '+format(b-a,k,true)+(k!=='margin'&&a>0?' ('+((b-a)*100/a).toFixed(1)+'%)':'');
+      }).join(' · ');
+    }
+    const metric=measures[0];
+    const ascending=loss||/\b(bottom|least|lowest|smallest|worst)\b/.test(q);
+    const limit=Number(q.match(/\b(?:top|bottom) (\d{1,2})\b/)?.[1])||(/\b(rank|ranked|ranking|top|bottom)\b/.test(q)?10:1);
+    const rankRows=(groups,score)=>groups.filter(r=>score(r)!=null).sort((a,b)=>(ascending?1:-1)*(score(a)-score(b))).slice(0,limit);
+    const total=list=>combine(list,()=>0)[0];
+    const lines=[scope];
+    if(change && rank && dimension){
+      const pairs=combine(rows,r=>r[dimension]).map(r=>{
+        const group=rows.filter(v=>v[dimension]===r[dimension]);
+        const a=total(group.filter(v=>v.year===selectedYears[0])),b=total(group.filter(v=>v.year===selectedYears.at(-1)));
+        return {name:r[dimension],a,b};
+      }).filter(p=>p.a&&p.b&&value(p.a,metric)!=null&&value(p.b,metric)!=null);
+      lines.push('Change from '+selectedYears[0]+' to '+selectedYears.at(-1));
+      for(const p of rankRows(pairs,p=>value(p.b,metric)-value(p.a,metric)))lines.push(p.name+' · '+changes(p.a,p.b));
+      if(!pairs.length)lines.push('No groups have both years.');
+      return lines.join('\n');
+    }
+    const byYear=annual||requested.length>1||/\b(which|best|worst) year\b/.test(q)||/\btrend\b/.test(q);
+    const report=(list,key)=>{
+      if(!key){lines.push(describe(total(list)));return;}
+      let groups=combine(list,r=>r[key]);
+      if(loss)groups=groups.filter(r=>r.profit<0);
+      if(rank)groups=rankRows(groups,r=>value(r,metric));
+      else if(key==='month')groups.sort((a,b)=>monthOrder.indexOf(a.month)-monthOrder.indexOf(b.month));
+      else if(key==='year')groups.sort((a,b)=>a.year-b.year);
+      else groups.sort((a,b)=>value(b,metric)-value(a,metric));
+      if(!groups.length)lines.push('No matching groups.');
+      for(const r of groups)lines.push(r[key]+' · '+describe(r));
+      if(!rank && !loss && groups.length>1)lines.push('Total · '+describe(total(list)));
+    };
+    if(byYear && dimension){
+      for(const y of selectedYears){
+        const part=rows.filter(r=>r.year===y);
+        lines.push('\n'+y);
+        if(part.length)report(part,dimension);
+        else lines.push('No data');
+      }
+    }else report(rows,dimension||(byYear?'year':null));
+    if(byYear && selectedYears.length>=2 && !rank){
+      const first=selectedYears[0],last=selectedYears.at(-1);
+      const a=total(rows.filter(r=>r.year===first)),b=total(rows.filter(r=>r.year===last));
+      if(a&&b)lines.push('\nChange '+first+' → '+last+'\n'+changes(a,b));
+    }
+    return lines.join('\n');
+  }
+
+  const chatHistory=[];
+  const storedQuestionKey='retail-sales-chat-questions-v1';
+  let askedQuestions=[];
+  try{const stored=JSON.parse(localStorage.getItem(storedQuestionKey)||'[]');if(Array.isArray(stored))askedQuestions=stored.filter(x=>x&&typeof x.question==='string').slice(0,500);}catch{}
+  const historyView=document.getElementById('chatHistoryView');
+  function saveAskedQuestions(){try{localStorage.setItem(storedQuestionKey,JSON.stringify(askedQuestions.slice(0,500)));}catch{}}
+  function renderAskedQuestions(){const list=document.getElementById('chatHistoryList');document.getElementById('chatHistoryTitle').textContent='Question history · '+askedQuestions.length;list.replaceChildren();if(!askedQuestions.length){const empty=document.createElement('div');empty.className='chat-history-empty';empty.textContent='Questions you ask here will appear in this list.';list.appendChild(empty);return;}askedQuestions.forEach(item=>{const button=document.createElement('button');button.type='button';button.className='chat-history-item';const question=document.createElement('span');question.className='chat-history-question';question.textContent=item.question;const date=document.createElement('span');date.className='chat-history-date';date.textContent=new Date(item.time||Date.now()).toLocaleString();button.append(question,date);button.addEventListener('click',()=>{chatInput.value=item.question;historyView.classList.remove('open');chatPanel.classList.remove('chat-history-viewing');document.getElementById('chatHistoryToggle').setAttribute('aria-expanded','false');chatInput.focus();});list.appendChild(button);});}
+  renderAskedQuestions();
+  function addChat(text,role='assistant'){const el=document.createElement('div');el.className='chat-msg '+role;el.textContent=text;chatLog.appendChild(el);chatLog.scrollTop=chatLog.scrollHeight;return el;}
+  function openChat(){chatPanel.classList.add('open');chatLaunch.setAttribute('aria-expanded','true');chatInput.focus();}
+  chatLaunch.addEventListener('click',()=>chatPanel.classList.contains('open')?(chatPanel.classList.remove('open'),chatLaunch.setAttribute('aria-expanded','false')):openChat());
+  document.getElementById('chatClose').addEventListener('click',()=>{chatPanel.classList.remove('open');chatLaunch.setAttribute('aria-expanded','false');chatLaunch.focus();});
+  document.getElementById('chatHistoryToggle').addEventListener('click',()=>{const show=!historyView.classList.contains('open');historyView.classList.toggle('open',show);chatPanel.classList.toggle('chat-history-viewing',show);document.getElementById('chatHistoryToggle').setAttribute('aria-expanded',String(show));if(show)renderAskedQuestions();});
+  document.getElementById('chatHistoryBack').addEventListener('click',()=>{historyView.classList.remove('open');chatPanel.classList.remove('chat-history-viewing');document.getElementById('chatHistoryToggle').setAttribute('aria-expanded','false');});
+  document.getElementById('chatHistoryClear').addEventListener('click',()=>{askedQuestions=[];saveAskedQuestions();renderAskedQuestions();});
+  document.querySelectorAll('.chat-suggestions button').forEach(b=>b.addEventListener('click',()=>{chatInput.value=b.dataset.question;document.getElementById('chatForm').requestSubmit();}));
+  document.getElementById('chatForm').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const question=chatInput.value.trim();
+    const send=document.getElementById('chatSend');
+    if(!question||send.disabled)return;
+    const entry={question,time:new Date().toISOString(),filters:selected()};
+    askedQuestions.unshift(entry);
+    askedQuestions=askedQuestions.slice(0,500);
+    saveAskedQuestions();
+    addChat(question,'user');
+    chatInput.value='';
+    send.disabled=true;
+    const pending=addChat('Checking the sales data…');
+    try{
+      let answer=calculateAnswer(question,entry.filters);
+      let source='Dashboard data';
+      if(!answer && localAI){
+        pending.textContent='Asking the AI assistant…';
+        const response=await fetch('./api/chat',{
+          method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({question,history:chatHistory.slice(-4),filters:entry.filters}),
+          signal:AbortSignal.timeout(45000)
+        });
+        if(!response.ok)throw new Error();
+        answer=(await response.json()).answer;
+        if(!answer)throw new Error();
+        source='AI assistant';
+      }
+      pending.textContent=answer?source+'\n'+answer:'I couldn’t match that question to the available data. '+help;
+      if(answer)chatHistory.push({role:'user',content:question},{role:'assistant',content:answer});
+    }catch{
+      pending.textContent=(localAI?'AI is unavailable. Built-in answers still work. ':'')+help;
+    }finally{
+      send.disabled=false;
+      chatLog.scrollTop=pending.offsetHeight>chatLog.clientHeight?chatLog.scrollHeight-pending.offsetHeight-20:chatLog.scrollHeight;
+      chatInput.focus();
+    }
+  });
+  chatInput.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();document.getElementById('chatForm').requestSubmit();}
+  });
+  if(location.hash==='#chat')openChat();
   function matches(r,f,ignoreYear){return(ignoreYear||f.year==='all'||String(r.year)===f.year)&&(f.segment==='all'||r.segment===f.segment)&&(f.category==='all'||r.category===f.category)&&(f.division==='all'||r.division===f.division)&&(f.shipMode==='all'||r.shipMode===f.shipMode);}
   function combine(rows,key){
     const m=new Map();for(const r of rows){const k=key(r);let x=m.get(k);if(!x){x={...r,sales:0,profit:0,quantity:0,shippingCost:0,records:0};m.set(k,x);}x.sales+=Number(r.sales)||0;x.profit+=Number(r.profit)||0;x.quantity+=Number(r.quantity)||0;x.shippingCost+=Number(r.shippingCost)||0;x.records+=Number(r.records)||0;}return [...m.values()];
@@ -349,5 +569,4 @@ button:focus-visible,select:focus-visible{outline:3px solid #48b9aa;outline-offs
 </script>
 </body>
 </html>
-
 
