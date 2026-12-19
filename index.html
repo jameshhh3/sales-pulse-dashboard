@@ -303,7 +303,7 @@ main{padding:12px 11px 82px}
   <div class="memory"><form id="nameForm" hidden><input id="nameInput" aria-label="Preferred name" placeholder="Your name" maxlength="48" required><button type="submit">Save</button><button type="button" id="cancelName">Cancel</button><button type="button" id="forgetName">Forget my name</button></form><span id="chatScope"></span><button id="newChat" type="button">New chat</button><button id="chatHistoryClear" type="button">Clear history</button></div>
   <div class="chat-log" id="chatLog" role="log" aria-live="polite"><div class="chat-msg">Hi! Ask about sales, profit, margin, units, freight, or rankings. Try “Kuching and Sri Aman sales by year”.</div></div>
   <section class="chat-history-view" id="chatHistoryView" aria-label="Questions asked"><div class="chat-history-toolbar"><strong id="chatHistoryTitle">Question history</strong><button id="chatHistoryBack" type="button">Back to chat</button></div><input id="historySearch" aria-label="Search saved questions" type="search" placeholder="Search saved questions"><div class="chat-history-list" id="chatHistoryList"></div></section>
-  <div class="chat-suggestions"><button type="button" data-question="What were annual sales, profit, and margin?">Annual performance</button><button type="button" data-question="Which product category had the highest profit?">Top category</button><button type="button" data-question="Compare sales and profit by year.">Year comparison</button></div>
+  <div class="chat-suggestions"><button type="button" data-question="What were annual sales, profit, and margin?">Annual performance</button><button type="button" data-question="Which product category had the highest profit?">Top category</button><button type="button" data-question="Explain the last result">Explain last result</button></div>
   <form class="chat-form" id="chatForm"><label class="visually-hidden" for="chatInput">Ask a question about sales data</label><textarea id="chatInput" maxlength="1200" placeholder="Ask a question…" required></textarea><button id="chatSend" type="submit">Send</button></form>
   <div class="chat-note">Up to 500 questions and answers are saved here. Start a new chat to change topics.</div>
 </section>
@@ -353,7 +353,7 @@ main{padding:12px 11px 82px}
     segment:/\bsegments?\b/, shipMode:/\b(?:(?:ship|shipping|delivery) (?:modes?|methods?))\b/,
     category:/\bcategor(?:y|ies)\b/, month:/\bmonth(?:ly|s)?\b/
   };
-  function calculateAnswer(question,filters){
+  function calculateAnswer(question,filters,capture){
     const q=words(question);
     if(/\b(?:data source|source file|which file|which folder|where.*data.*from|where.*data.*stored)\b/.test(q))return $('qualityNote').textContent;
     const share=/\b(?:share|percentage|percent) of (?:total )?(?:sales|revenue|profit)\b/.test(q);
@@ -457,6 +457,7 @@ main{padding:12px 11px 82px}
       if(!pairs.length)lines.push('No groups have both years.');
       return lines.join('\n');
     }
+    let explainedGroup;
     const byYear=annual||requested.length>1||/\b(which|best|worst) year\b/.test(q)||/\btrend\b/.test(q);
     const report=(list,key)=>{
       if(!key){lines.push(describe(total(list)));return;}
@@ -467,6 +468,7 @@ main{padding:12px 11px 82px}
       else if(key==='year')groups.sort((a,b)=>a.year-b.year);
       else groups.sort((a,b)=>value(b,metric)-value(a,metric));
       if(!groups.length)lines.push('No matching groups.');
+      if(capture&&rank&&groups.length===1)explainedGroup=groups;
       for(const r of groups)lines.push(r[key]+' · '+describe(r));
       if(!rank && !loss && groups.length>1)lines.push('Total · '+describe(total(list)));
     };
@@ -483,7 +485,133 @@ main{padding:12px 11px 82px}
       const a=total(rows.filter(r=>r.year===first)),b=total(rows.filter(r=>r.year===last));
       if(a&&b)lines.push('\nChange '+first+' → '+last+'\n'+changes(a,b));
     }
+    if(capture)capture({active,named,selectedYears,table,rows,dimension,ranked:explainedGroup,metric});
     return lines.join('\n');
+  }
+
+  const explanationPrompt=/\b(?:why|explain|reasons?|what drove|what caused)\b/;
+
+  function explainSales(question, previous, filters) {
+    const prompt=words(question);
+    const direct=prompt
+      .replace(/\b(?:what (?:is|was) the reason(?: for)?|what drove|what caused|why|explain|reasons?)\b/g,' ')
+      .replace(/\b(?:so low|too low|so high|too high|lower|higher|lowest|highest|low|high|poor|weak|strong|went down|went up|down|up|dropped|fell|fall|falls|declined|rose|grew|increased|decreased|decline|drop|increase|decrease|growth)\b/g,' ')
+      .replace(/\b(?:it|that|this|please|pls|and|so|is|was|the|did)\b/g,' ').replace(/\s+/g,' ').trim();
+    const hasGroup=Object.values(choices).some(values=>values.some(v=>contains(direct,v)));
+    const hasPeriod=direct.match(timeRx)||direct.match(monthRx);
+    const hasMetric=/\b(?:sales?|revenue|profit|margins?|units?|freight|quantity|records?|shipping cost)\b/.test(direct);
+    const hasComparison=hasPeriod||hasGroup||hasMetric;
+    const relevantPrevious=previous.find(item=>item.context) || previous.find(item=>!explanationPrompt.test(words(item.question)));
+    let scope;
+    const capture=data=>{scope=data;};
+    if(hasComparison){
+      const base=relevantPrevious?.resolved||relevantPrevious?.question||'';
+      const usePrevious=base && !hasGroup && (hasPeriod||hasMetric);
+      const merged=usePrevious?recall('What about '+direct,relevantPrevious):direct;
+      const scopeFilters=usePrevious?relevantPrevious.filters||filters:filters;
+      calculateAnswer(merged,scopeFilters,capture);
+    }else if(!direct||/^(?:number|result|last result|previous result|last answer|previous answer|more|further|how come|how so)$/.test(direct)){
+      for(const entry of previous){
+        if(entry.explanation||explanationPrompt.test(words(entry.question)))continue;
+        calculateAnswer(entry.resolved||entry.question,entry.filters||filters,capture);
+        if(scope||entry.context)break;
+      }
+    }
+    if(!scope)return 'Which figure should I explain? Ask “Why are Office Supplies sales low in Kuching?” or ask for a sales figure first, then follow up with “Why is it low?”';
+    const {active,named,selectedYears,table,rows,dimension,ranked,metric}=scope;
+    if(!['sales','profit','margin','quantity','shippingCost','records'].includes(metric)){
+      return 'Which measure should I explain? Try sales, profit, profit margin, units, shipping cost or sales lines.';
+    }
+    const metricNames={sales:'Sales',profit:'Profit',margin:'Profit margin',quantity:'Units',shippingCost:'Shipping cost',records:'Sales lines'};
+    const metricLabel=metricNames[metric];
+    const decreasing=/\b(?:fell|fall|falls|dropped|declined|decreased|went down|drop|decline|decrease)\b/.test(prompt);
+    const increasing=/\b(?:rose|increased|grew|went up|increase|growth)\b/.test(prompt);
+    const higher=/\b(?:high|higher|highest|strong)\b/.test(prompt);
+    const byPeriod=decreasing||increasing||selectedYears.length===1&&!dimension&&!Object.keys(named).length;
+    const totals=items=>combine(items,()=>0)[0];
+    const scopeMatches=(row,except)=>Object.entries(active).every(([key,values])=>key===except||values.includes(row[key]));
+    const peers=items=>items.filter(row=>Number.isFinite(measure(row,metric)));
+    const direction=higher?-1:1;
+    let subject=totals(rows), baseline, subjectLabel='Selected groups', baselineLabel, period=selectedYears.length===years.length?years[0]+'–'+years.at(-1):selectedYears.join(', ');
+    let comparisonKey, comparisonValues;
+    if(!byPeriod){
+      comparisonKey=dimension||(['subcategory','category','district','division','segment','shipMode'].find(k=>named[k]?.length===1)
+        ||['category','division','segment','shipMode'].find(k=>active[k]?.length===1));
+      if(comparisonKey){
+        const allRows=table.filter(row=>selectedYears.includes(row.year)&&scopeMatches(row,comparisonKey)&&row[comparisonKey]!=null);
+        const groups=peers(combine(allRows,row=>row[comparisonKey]));
+        const selected=ranked?.length===1?ranked[0][comparisonKey]:active[comparisonKey]?.length===1?active[comparisonKey][0]:null;
+        const group=groups.find(row=>row[comparisonKey]===selected);
+        const ordered=groups.filter(row=>row[comparisonKey]!==selected).sort((a,b)=>direction*(measure(b,metric)-measure(a,metric)));
+        if(group&&ordered.length){
+          subject=group;
+          baseline=ordered[0];
+          subjectLabel=selected;
+          baselineLabel=baseline[comparisonKey];
+          comparisonValues=groups;
+        }
+      }
+    }
+    if(!baseline){
+      if(!byPeriod&&(dimension||Object.keys(named).length)&&!decreasing&&!increasing&&selectedYears.length!==1){
+        return 'Which group or year should I explain? Try “Why are Office Supplies sales low in Kuching?”';
+      }
+      const end=selectedYears.at(-1),start=selectedYears.length===2?selectedYears[0]:end-1;
+      const sameGroups=table.filter(row=>(row.year===end||row.year===start)&&scopeMatches(row));
+      // Compare common months when monthly data is available for these filters.
+      const canUseMonths=!Object.keys(active).some(k=>k==='district'||k==='subcategory');
+      const monthsByYear=canUseMonths?D.monthFacts.filter(row=>(row.year===end||row.year===start)&&scopeMatches(row)):null;
+      const common=monthsByYear?monthOrder.filter(month=>[start,end].every(year=>monthsByYear.some(r=>r.month===month&&r.year===year))):[];
+      if(monthsByYear&&!common.length)return 'I need a comparable period to explain the change. Try a year with data for the same groups or ask for a category comparison.';
+      const compare=common.length?monthsByYear.filter(r=>common.includes(r.month)):sameGroups;
+      subject=totals(compare.filter(r=>r.year===end));
+      baseline=totals(compare.filter(r=>r.year===start));
+      subjectLabel=String(end);baselineLabel=String(start);
+      period=start+' and '+end+(common.length&&common.length<12?' · '+common.join(', '):'');
+      comparisonKey=null;
+    }
+    const now=measure(subject,metric),before=measure(baseline,metric);
+    if(!Number.isFinite(now)||!Number.isFinite(before))return 'I need a comparable figure to explain this result. Try comparing two years or two categories.';
+    const context=Object.entries(active).filter(([key])=>key!==comparisonKey).map(([,values])=>values.join(' + '));
+    const delta=now-before;
+    const difference=metric==='margin'?Math.abs(delta).toFixed(1)+' percentage points':display(Math.abs(delta),metric==='records'?'quantity':metric);
+    const show=(n)=>display(n,metric==='records'?'quantity':metric);
+    const statement=delta===0?'Both show '+show(now)+'.':subjectLabel+' shows '+show(now)+' versus '+show(before)+' for '+baselineLabel+' ('+difference+' '+(delta<0?'lower':'higher')+').';
+    const answer=[period+(context.length?' · '+context.join(' · '):''),metricLabel+' — '+statement];
+    if(comparisonValues?.length){
+      const sorted=comparisonValues.slice().sort((a,b)=>measure(b,metric)-measure(a,metric));
+      const position=sorted.findIndex(r=>r[comparisonKey]===subjectLabel)+1;
+      answer.push(subjectLabel+' ranks '+position+' of '+sorted.length+' by '+metricLabel.toLowerCase()+'.');
+      if(comparisonKey==='category')answer.push(sorted.map(r=>r.category+' '+show(measure(r,metric))).join(' · '));
+    }
+    const subjectPerUnit=subject.quantity?subject.sales/subject.quantity:null;
+    const baselinePerUnit=baseline.quantity?baseline.sales/baseline.quantity:null;
+    if(['sales','quantity','profit','margin'].includes(metric)&&Number.isFinite(subjectPerUnit)&&Number.isFinite(baselinePerUnit)){
+      answer.push('• Volume: '+whole.format(subject.quantity)+' units for '+subjectLabel+' versus '+whole.format(baseline.quantity)+' for '+baselineLabel+'.');
+      answer.push('• Sales per unit: '+fmt.format(subjectPerUnit)+' versus '+fmt.format(baselinePerUnit)+'.');
+      if(metric==='sales'&&delta!==0){
+        const volumeEffect=(subject.quantity-baseline.quantity)*(subjectPerUnit+baselinePerUnit)/2;
+        const unitValueEffect=(subjectPerUnit-baselinePerUnit)*(subject.quantity+baseline.quantity)/2;
+        const driver=Math.abs(volumeEffect)>Math.abs(unitValueEffect)?'unit volume':'sales per unit';
+        answer.push('The larger contributor to the sales gap was '+driver+'.');
+      }
+    }
+    if(['sales','profit','margin'].includes(metric)&&subject.sales&&baseline.sales){
+      answer.push('• Profit: '+fmt.format(subject.profit)+' at a '+percent(margin(subject))+' margin versus '+fmt.format(baseline.profit)+' at '+percent(margin(baseline))+'.');
+    }
+    if(metric==='shippingCost'&&subject.sales&&baseline.sales){
+      answer.push('• Shipping as a share of sales: '+percent(100*subject.shippingCost/subject.sales)+' versus '+percent(100*baseline.shippingCost/baseline.sales)+'.');
+    }
+    if(metric==='sales'&&comparisonKey==='category'&&!active.district&&!active.month&&!active.subcategory&&subject.quantity&&subject.sales){
+      const products=combine(D.productFacts.filter(r=>selectedYears.includes(r.year)&&r.category===subjectLabel&&scopeMatches(r,'category')),r=>r.subcategory);
+      const lowerValue=products.filter(r=>r.quantity&&r.sales/r.quantity<subjectPerUnit).sort((a,b)=>b.quantity-a.quantity);
+      if(lowerValue.length){
+        const qty=sum(lowerValue,'quantity'),sales=sum(lowerValue,'sales');
+        answer.push('• Product mix: '+lowerValue.map(r=>r.subcategory).join(', ')+' make up '+percent(100*qty/subject.quantity)+' of units and '+percent(100*sales/subject.sales)+' of sales for '+subjectLabel+'.');
+      }
+    }
+    answer.push('These comparisons explain the recorded figures. The workbook does not establish causes such as demand, stock availability or pricing decisions.');
+    return answer.join('\n');
   }
 
   const storedQuestionKey='retail-sales-chat-questions-v1', activeKey=storedQuestionKey+'-active';
@@ -653,10 +781,11 @@ main{padding:12px 11px 82px}
     if(nameReply!==null){addChat(question,'user');addChat(nameReply);chatInput.value='';chatInput.focus();return;}
     const past=currentChat();
     const previous=past.find(x=>x.context);
-    const resolved=recall(question,previous);
+    const explanation=explanationPrompt.test(words(question));
+    const resolved=explanation?words(question):recall(question,previous);
     const filters=selected();
     if(previous&&resolved!==words(question)&&previous.filters&&previous.pageScope===JSON.stringify(filters))Object.assign(filters,previous.filters);
-    const entry={question,resolved,time:new Date().toISOString(),filters,thread:activeThread,pageScope:JSON.stringify(selected())};
+    const entry={question,resolved,explanation,time:new Date().toISOString(),filters,thread:activeThread,pageScope:JSON.stringify(selected())};
     askedQuestions.unshift(entry);askedQuestions.length=Math.min(askedQuestions.length,500);
     saveAskedQuestions();addChat(question,'user');chatInput.value='';
     const pending=addChat('Checking the sales data…');
@@ -664,7 +793,7 @@ main{padding:12px 11px 82px}
     busy.forEach(el=>el.disabled=true);
     try{
       const reminder=/\b(?:what did i ask|last question|previous question|last answer|previous answer|repeat that|what was my question)\b/.test(words(question));
-      let answer=reminder?(past[0]?past[0].question+'\n'+(past[0].answer||'Only the question was saved.'):'This is your first question in this chat.'):calculateAnswer(resolved,filters);
+      let answer=reminder?(past[0]?past[0].question+'\n'+(past[0].answer||'Only the question was saved.'):'This is your first question in this chat.'):explanation?explainSales(question,past,filters):calculateAnswer(resolved,filters);
       let source=reminder?'From this chat':'Dashboard data';
       if(!answer && localAI){
         pending.textContent='Asking the AI assistant…';
@@ -678,7 +807,7 @@ main{padding:12px 11px 82px}
         answer=result.answer;source='AI assistant';
       }
       pending.textContent=answer?source+'\n'+answer:'I couldn’t match that question. '+help;
-      entry.context=!!answer&&!reminder&&source==='Dashboard data'&&answer.includes(' · ')&&!answer.startsWith('No data');
+      entry.context=!!answer&&!reminder&&!explanation&&source==='Dashboard data'&&answer.includes(' · ')&&!answer.startsWith('No data');
       if(source==='AI assistant'&&answer)entry.context=true;
     }catch{
       pending.textContent=(localAI?'AI is unavailable. ':'')+help;
@@ -935,7 +1064,7 @@ main{padding:12px 11px 82px}
   }
   $('share').onclick=()=>{
     const link=new URL(publicUrl);
-    link.searchParams.set('v','mis20261219');
+    link.searchParams.set('v','sales-explanations');
     for(const key of shareKeys)if($(key).selectedIndex>0)link.searchParams.set(key,$(key).value);
     const message=['Retail Sales & Profitability Dashboard',$('filterContext').textContent,'Sales '+$('salesKpi').textContent+' · Profit '+$('profitKpi').textContent+' · Margin '+$('marginKpi').textContent,'Published dashboard',link.href].join('\n');
     window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
@@ -949,4 +1078,3 @@ main{padding:12px 11px 82px}
 </script>
 </body>
 </html>
-
