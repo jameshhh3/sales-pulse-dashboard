@@ -1314,6 +1314,7 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
     const base=[scope];
     if(!rows.length)return {kind,answer:base.concat('No sales lines match this selection.').join('\n')};
     const total=combine(rows,()=>0)[0];
+    if(total.records<5)return {kind,answer:base.concat('Fewer than five sales lines match this selection. Widen the filters to see a summary.').join('\n')};
     const figures=r=>'Sales '+fmt.format(r.sales)+' · Profit '+fmt.format(r.profit)+' · Margin '+percent(margin(r))+
       ' · '+whole.format(r.quantity)+' units · '+whole.format(r.records)+' lines';
     base.push(figures(total));
