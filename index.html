@@ -380,7 +380,7 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
     </form>
     <p id="apiLoadError" role="status"></p>
   </section>
-  <div class="chat-suggestions"><button type="button" data-question="What were annual sales, profit, and margin?">Annual performance</button><button type="button" data-question="Sales and profit and margin and units by all divisions">All divisions</button><button type="button" data-question="Explain the last result">Explain last result</button></div>
+  <div class="chat-suggestions"><button type="button" data-question="Show report summaries">Report summaries</button><button type="button" data-question="What were annual sales, profit, and margin?">Annual performance</button><button type="button" data-question="Sales and profit and margin and units by all divisions">All divisions</button><button type="button" data-question="Explain the last result">Explain last result</button></div>
   <form class="chat-form" id="chatForm"><label class="visually-hidden" for="chatInput">Ask a question about sales data</label><textarea id="chatInput" maxlength="1200" placeholder="Ask a question…" required></textarea><button id="chatSend" type="submit">Send</button></form>
   <div class="chat-note">Up to 500 questions and answers are saved here. Start a new chat to change topics.</div>
 </section>
@@ -392,15 +392,16 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
   if(window.MIS_STALE===undefined&&cloud&&/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(cloud.url)&&cloud.publishableKey?.startsWith('sb_publishable_')){
     try{
       const origin=new URL(cloud.url).origin;
-      const response=await fetch(origin+'/rest/v1/retail_sales_dashboard?id=eq.retail-sales&select=payload&limit=1',
+      const response=await fetch(origin+'/rest/v1/retail_sales_dashboard?id=eq.retail-sales&select=revision,payload&limit=1',
         {headers:{apikey:cloud.publishableKey},signal:AbortSignal.timeout(5000),redirect:'error'});
       if(!response.ok)throw new Error('Supabase returned HTTP '+response.status);
-      const [{payload}={}] = await response.json();
+      const [{payload,revision}={}] = await response.json();
       if(!payload?.summary?.records||!Array.isArray(payload.facts)||!Array.isArray(payload.monthFacts)||!Array.isArray(payload.productFacts)||!Array.isArray(payload.discountFacts)){
         throw new Error('Invalid Supabase snapshot');
       }
       D=payload;
       window.MIS_SOURCE='Supabase';
+      window.MIS_REVISION=revision;
     }catch{
       window.MIS_CLOUD_WARNING=true;
     }
@@ -1250,6 +1251,115 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
     }
     return null;
   }
+  const pdfSources={
+    sales:'1 Sales Report 2020–2023',
+    products:'2 Every Product',
+    customers:'3 Every Customer',
+    combinations:'4 Combinations',
+    orders:'5 Every Order Line'
+  };
+  // Company and annual aggregates reconciled to the five 2020–2023 reports and the MIS workbook.
+  // No source records or identifiers are included.
+  const pdfTotals={
+    all:{customers:795,products:1263,orders:5496,lossLines:4264,loss:1102502.67,positive:2624270.63},
+    2020:{customers:634,products:980,orders:1394,lossLines:1095,loss:337573.47,positive:772112.26},
+    2021:{customers:643,products:989,orders:1393,lossLines:1080,loss:245692.32,positive:609563.70},
+    2022:{customers:629,products:944,orders:1317,lossLines:1040,loss:236289.56,positive:617745.54},
+    2023:{customers:632,products:959,orders:1392,lossLines:1049,loss:282947.32,positive:624849.13}
+  };
+  function pdfReportAnswer(question,filters,expanded=false){
+    const q=words(question);
+    const menu=/\b(?:report summaries|pdfs?|five reports|available reports|what reports|source reports)\b/.test(q);
+    const kind=/\b(?:every customer|customer (?:report|summary|overview)|how many (?:distinct )?customers|(?:unique|distinct) customers)\b/.test(q)?'customers':
+      /\b(?:every order lines?|orders? (?:lines?|summary|report|count|overview)|loss lines|loss leakage|profit leakage|how many (?:distinct )?orders|distinct orders?)\b/.test(q)?'orders':
+      /\b(?:every product|products? (?:report|summary|overview)|how many (?:distinct )?products|distinct products)\b/.test(q)?'products':
+      /\b(?:combinations?|cross report)\b/.test(q)?'combinations':
+      /\b(?:sales report|sales summary|report summary)\b/.test(q)?'sales':null;
+    if(!kind){
+      if(!menu)return null;
+      return {answer:[
+        'Report summaries · MIS 2020–2023',
+        '• Sales Report — annual sales, reported profit and realized margin.',
+        '• Every Product — category and subcategory performance.',
+        '• Every Customer — customer counts and segment totals.',
+        '• Combinations — year, division, category and segment together.',
+        '• Every Order Line — order counts, line volumes and loss totals.',
+        '\nTry “Customer summary in 2023” or “Combinations for Kuching in 2023”.'
+      ].join('\n')};
+    }
+    const explicitYears=[...new Set((q.match(/\b20\d{2}\b/g)||[]).map(Number))].sort((a,b)=>a-b);
+    if(explicitYears.some(y=>!years.includes(y)))return {kind,answer:'Available years · '+years.join(', ')+'.'};
+    const yearRange=explicitYears.length===2&&/\b(?:to|through|between)\b/.test(q);
+    const periodYears=yearRange?years.filter(y=>y>=explicitYears[0]&&y<=explicitYears[1]):
+      explicitYears.length?explicitYears:fullGroup(q,'year')||filters.year==='all'?years:[Number(filters.year)];
+    const selectedGroups={};
+    for(const key of ['division','district','category','segment','shipMode','subcategory']){
+      const named=choices[key].filter(value=>contains(q,value));
+      if(named.length)selectedGroups[key]=named;
+      else if(!fullGroup(q,key)&&filters[key]&&filters[key]!=='all')selectedGroups[key]=[filters[key]];
+    }
+    const monthNames='january february march april may june july august september october november december'.split(' ');
+    const requestedMonths=monthOrder.filter((month,i)=>month==='May'?/\b(?:for|during|in) may\b|\bmay 20\d\d\b/.test(q):
+      new RegExp('\\b(?:'+month.toLowerCase()+'|'+monthNames[i]+')\\b').test(q));
+    const quarter=q.match(/\bq([1-4])\b/)?.[1];
+    const selectedMonths=quarter?monthOrder.slice((Number(quarter)-1)*3,Number(quarter)*3):requestedMonths;
+    if((selectedGroups.district&&(selectedGroups.subcategory||selectedMonths.length))||(selectedGroups.subcategory&&selectedMonths.length)){
+      return {kind,answer:'The published summaries cannot combine district, subcategory and monthly filters in this selection. Choose one of those details.'};
+    }
+    const source=selectedMonths.length?D.monthFacts:selectedGroups.subcategory?D.productFacts:D.facts;
+    const rows=source.filter(r=>periodYears.includes(r.year)&&(!selectedMonths.length||selectedMonths.includes(r.month))&&
+      Object.entries(selectedGroups).every(([name,values])=>values.includes(r[name])));
+    const period=periodYears.length===years.length?years[0]+'–'+years.at(-1):periodYears.join(', ');
+    const scope=[period,quarter?'Q'+quarter:selectedMonths.join(', '),...Object.values(selectedGroups).map(v=>v.join(' + '))].filter(Boolean).join(' · ');
+    const base=[scope];
+    if(!rows.length)return {kind,answer:base.concat('No sales lines match this selection.').join('\n')};
+    const total=combine(rows,()=>0)[0];
+    const figures=r=>'Sales '+fmt.format(r.sales)+' · Profit '+fmt.format(r.profit)+' · Margin '+percent(margin(r))+
+      ' · '+whole.format(r.quantity)+' units · '+whole.format(r.records)+' lines';
+    base.push(figures(total));
+    const matchesReports=window.MIS_REVISION==='9eab289f46c2923b5d36e4e6181b9d1a160358cdf38fa08059ecca1b569ba401'||
+      (!window.MIS_REVISION&&D.summary.records===8399&&D.summary.sales===14915600.82&&D.summary.profit===1521767.96&&D.summary.sourceDate==='2026-12-05');
+    const extras=matchesReports&&!selectedMonths.length&&!Object.keys(selectedGroups).length?
+      pdfTotals[periodYears.length===years.length?'all':periodYears.length===1?periodYears[0]:'']:null;
+    const rankMetric=/\b(?:by profit|most profitable)\b/.test(q)?'profit':'sales';
+    const limit=expanded?15:8;
+    let groups=[];
+    if(kind==='sales'){
+      groups=combine(rows,r=>r.year).sort((a,b)=>a.year-b.year).map(r=>[r.year,r]);
+      if(groups.length>1)base.push('\nAnnual results');
+      else groups=[];
+    }else if(kind==='products'){
+      if(extras)base.push(whole.format(extras.products)+' distinct product names in this period.');
+      const bySubcategory=source!==D.monthFacts&&!selectedGroups.district&&(Boolean(selectedGroups.subcategory)||/\bsub ?categor/.test(q));
+      const productRows=bySubcategory?D.productFacts.filter(r=>periodYears.includes(r.year)&&Object.entries(selectedGroups).every(([name,values])=>values.includes(r[name]))):rows;
+      const key=bySubcategory?'subcategory':'category';
+      groups=combine(productRows,r=>r[key]).map(r=>[r[key],r]);
+      base.push('\nProduct '+(bySubcategory?'subcategories':'categories'));
+    }else if(kind==='customers'){
+      if(extras)base.push(whole.format(extras.customers)+' distinct customer names in this period.');
+      else base.push('The published report gives distinct customer counts for full-company periods.');
+      groups=combine(rows,r=>r.segment).map(r=>[r.segment,r]);
+      base.push('\nCustomer segments');
+    }else if(kind==='orders'){
+      if(extras)base.push(whole.format(extras.orders)+' distinct order IDs across '+whole.format(total.records)+' sales lines.',
+        whole.format(extras.lossLines)+' lines lost money ('+percent(100*extras.lossLines/total.records)+'). Profitable lines contributed '+fmt.format(extras.positive)+
+        ' and loss lines offset '+fmt.format(extras.loss)+'.');
+      else base.push('The published report gives distinct orders and loss-line totals for full-company periods.');
+      groups=combine(rows,r=>r.year).sort((a,b)=>a.year-b.year).map(r=>[r.year,r]);
+      if(groups.length>1)base.push('\nSales lines by year');
+      else groups=[];
+    }else{
+      groups=combine(rows,r=>[r.year,r.division,r.category,r.segment].join(' · ')).map(r=>[[r.year,r.division,r.category,r.segment].join(' · '),r]);
+      base.push('\nCombinations · Year, division, category and segment');
+    }
+    const visible=groups.filter(([,r])=>r.records>=5);
+    if(kind!=='sales'&&kind!=='orders')visible.sort((a,b)=>b[1][rankMetric]-a[1][rankMetric]);
+    if(visible.length>limit)base.push('Showing '+limit+' of '+visible.length+' groups by '+rankMetric+'.');
+    if(visible.length<groups.length)base.push('Groups with fewer than five lines are omitted from the breakdown.');
+    for(const [name,r] of visible.slice(0,limit))base.push('• '+name+' · '+figures(r));
+    if(kind==='customers'||kind==='orders')base.push('\nDistinct counts apply to the named period and should be calculated separately for each scope.');
+    return {kind,answer:base.join('\n')};
+  }
   $('chatForm').onsubmit=async e=>{
     e.preventDefault();
     const question=chatInput.value.trim(),send=$('chatSend');
@@ -1276,11 +1386,16 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
       const reminder=!explanation&&/\b(?:what did i ask|last question|previous question|last answer|previous answer|repeat that|what was my question)\b/.test(words(question));
       const method=diagnosticMethod(question);
       const prompt=words(question);
+      const reportBasis=revisionPrompt.test(prompt)?past[0]?.reportBasis:null;
+      const asksForReports=reportBasis||/\b(?:pdfs?|reports?|every (?:product|customer|order lines?)|combinations?)\b/.test(prompt);
+      const report=divisionAnswer||method||reminder||(localAI&&!asksForReports)?null:
+        pdfReportAnswer(reportBasis?.question||question,reportBasis?.filters||filters,Boolean(reportBasis));
       const previousItem=revisionPrompt.test(prompt)||genericExplanation.test(prompt)?past[0]?.diagnosticItem:null;
       const privateQuestion=/\b(?:distinct orders?|distinct order ids?|how many orders|order count|loss lines?|loss line rate|loss making|negative lines?|negative profit lines?|loss leakage|profit leakage|profitable lines|products? lost money|products? are losing money|item|product name|sku|named product)\b/.test(words(question));
-      let answer=divisionAnswer??method??(reminder?(past[0]?past[0].question+'\n'+(past[0].answer||'Only the question was saved.'):'This is your first question in this chat.'):explanation?explainSales(question,past,filters,entry):calculateAnswer(resolved,filters));
-      let source=reminder?'From this chat':'Dashboard data';
-      if(localAI&&!divisionAnswer&&!reminder&&!method&&(previousItem||privateQuestion||(!entry.explanationBasis&&(explanation||!answer)))){
+      let answer=divisionAnswer??method??report?.answer??(reminder?(past[0]?past[0].question+'\n'+(past[0].answer||'Only the question was saved.'):'This is your first question in this chat.'):explanation?explainSales(question,past,filters,entry):calculateAnswer(resolved,filters));
+      let source=reminder?'From this chat':report?.kind?'PDF report summary · '+pdfSources[report.kind]:'Dashboard data';
+      if(report?.kind)entry.reportBasis=reportBasis||{question,filters};
+      if(localAI&&!divisionAnswer&&!reminder&&!method&&!report&&(previousItem||privateQuestion||(!entry.explanationBasis&&(explanation||!answer)))){
         const diagnosticQuestion=previousItem?past[0].diagnosticQuestion||past[0].question:question;
         const result=await requestChat({mode:'diagnostics',question:diagnosticQuestion,filters:previousItem?past[0].filters:filters,previousItem});
         if(result.answer){
@@ -1291,7 +1406,7 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
           delete entry.explanationBasis;
           source='Local MIS diagnostic';
         }
-      }else if(!localAI&&privateQuestion&&!divisionAnswer&&!method&&(!answer||explanation)){
+      }else if(!localAI&&privateQuestion&&!divisionAnswer&&!method&&!report&&(!answer||explanation)){
         answer='Item and transaction-line diagnostics are available in the Windows chatbot opened with start-chatbot.cmd.';
       }
       if(localAI&&entry.explanationBasis){
@@ -1607,7 +1722,7 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
   }
   $('share').onclick=()=>{
     const link=new URL(publicUrl);
-    link.searchParams.set('v','supabase-dashboard');
+    link.searchParams.set('v','pdf-report-summaries');
     for(const key of shareKeys)if($(key).selectedIndex>0)link.searchParams.set(key,$(key).value);
     const message=['Retail Sales & Profitability Dashboard',$('filterContext').textContent,'Sales '+$('salesKpi').textContent+' · Profit '+$('profitKpi').textContent+' · Margin '+$('marginKpi').textContent,'Published dashboard',link.href].join('\n');
     window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
