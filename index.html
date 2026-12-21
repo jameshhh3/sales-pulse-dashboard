@@ -1258,6 +1258,52 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
     combinations:'4 Combinations',
     orders:'5 Every Order Line'
   };
+  const matchesReports=window.MIS_REVISION==='9eab289f46c2923b5d36e4e6181b9d1a160358cdf38fa08059ecca1b569ba401'||
+    (!window.MIS_REVISION&&D.summary.records===8399&&D.summary.sales===14915600.82&&D.summary.profit===1521767.96&&D.summary.sourceDate==='2026-12-05');
+  // Full-company workbook counts reconciled to the PDF. Each quarter lists orders, lines and PDF page.
+  const quarterOrders={
+    2020:[[358,560,220],[342,518,221],[370,566,222],[324,509,224]],
+    2021:[[327,503,225],[332,517,226],[368,544,228],[366,578,229]],
+    2022:[[314,480,230],[333,517,232],[338,483,233],[332,522,234]],
+    2023:[[355,522,236],[358,547,237],[359,546,238],[320,487,240]]
+  };
+  function reportHighlight(q,filters){
+    if(!matchesReports||answerFilters.slice(1).some(key=>filters[key]!=='all'))return null;
+    if(/\b(?:per|exclude|except|compared?|versus|between|by month|by category|by segment|by district|shipping mode)\b/.test(q))return null;
+    const namedYears=[...new Set(q.match(/\b(?:19|20)\d{2}\b/g))];
+    const requestedYear=namedYears[0]||filters.year;
+    const namedGroup=Object.entries(choices).some(([key,values])=>values.some(value=>
+      !(key==='subcategory'&&value==='Tables')&&contains(q,value)));
+    if(namedYears.length>1||namedGroup||/\b(?:q\s*[1-4]|quarters?)\b/.test(q))return null;
+    if(requestedYear==='2023'&&/\b(?:which division|top division)\b/.test(q)&&
+        /\b(?:most profit|highest profit|top division by profit)\b/.test(q)&&!/\b(?:margin|change|growth)\b/.test(q)){
+      const leaders=combine(D.facts.filter(row=>row.year===2023),row=>row.division)
+        .sort((left,right)=>right.profit-left.profit).slice(0,3);
+      return {kind:'sales',answer:[
+        '2023 · All divisions',
+        leaders[0].division+' led in reported profit with '+fmt.format(leaders[0].profit)+'.',
+        'Next were '+leaders.slice(1).map(row=>row.division+' ('+fmt.format(row.profit)+')').join(' and ')+'.',
+        'Report · PDF p. 24 · 2023 breakdown by division.'
+      ].join('\n')};
+    }
+    if(requestedYear==='all'&&/\btables\b/.test(q)&&/\b(?:why|explain|reasons?|drivers?)\b/.test(q)&&
+        /\b(?:profit\w*|loss\w*|los[et]\w*|shipping|margin\w*|money)\b/.test(q)){
+      const tableRows=D.productFacts.filter(row=>row.subcategory==='Tables');
+      const otherRows=D.productFacts.filter(row=>row.subcategory!=='Tables');
+      const tables=combine(tableRows,()=>0)[0], others=combine(otherRows,()=>0)[0];
+      const truckLines=sum(tableRows.filter(row=>row.shipMode==='Delivery Truck'),'records');
+      const perLine=tables.shippingCost/tables.records, otherPerLine=others.shippingCost/others.records;
+      return {kind:'sales',answer:[
+        '2020–2023 · Tables compared with all other products',
+        'Tables recorded '+fmt.format(tables.sales)+' in sales and '+fmt.format(tables.profit)+' in reported profit ('+percent(margin(tables))+' margin).',
+        'Shipping averaged '+fmt.format(perLine)+' per Tables line and '+fmt.format(otherPerLine)+' per other product line ('+(perLine/otherPerLine).toFixed(2)+'× as much).',
+        'Delivery Truck carried '+whole.format(truckLines)+' of '+whole.format(tables.records)+' Tables lines ('+percent(100*truckLines/tables.records)+').',
+        'The report identifies both patterns. The workbook does not establish how much each contributed to the loss.',
+        'Report · PDF p. 104 · Tables compared with other products.'
+      ].join('\n')};
+    }
+    return null;
+  }
   // Company and annual aggregates reconciled to the five 2020–2023 reports and the MIS workbook.
   // No source records or identifiers are included.
   const pdfTotals={
@@ -1269,6 +1315,8 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
   };
   function pdfReportAnswer(question,filters,expanded=false){
     const q=words(question);
+    const highlight=reportHighlight(q,filters);
+    if(highlight)return highlight;
     const menu=/\b(?:report summaries|pdfs?|five reports|available reports|what reports|source reports)\b/.test(q);
     const kind=/\b(?:every customer|customer (?:report|summary|overview)|how many (?:distinct )?customers|(?:unique|distinct) customers)\b/.test(q)?'customers':
       /\b(?:every order lines?|orders? (?:lines?|summary|report|count|overview)|loss lines|loss leakage|profit leakage|how many (?:distinct )?orders|distinct orders?)\b/.test(q)?'orders':
@@ -1301,7 +1349,10 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
     const monthNames='january february march april may june july august september october november december'.split(' ');
     const requestedMonths=monthOrder.filter((month,i)=>month==='May'?/\b(?:for|during|in) may\b|\bmay 20\d\d\b/.test(q):
       new RegExp('\\b(?:'+month.toLowerCase()+'|'+monthNames[i]+')\\b').test(q));
-    const quarter=q.match(/\bq([1-4])\b/)?.[1];
+    const quarterMatches=[...q.matchAll(/\b(?:q\s*([1-4])|([1-4])(?:st|nd|rd|th) quarter)\b/g)];
+    if(kind==='orders'&&quarterMatches.length>1)return {kind,answer:'Choose one quarter and year to see its distinct order count.'};
+    const [quarterMatch]=quarterMatches;
+    const quarter=quarterMatch?.[1]||quarterMatch?.[2];
     const selectedMonths=quarter?monthOrder.slice((Number(quarter)-1)*3,Number(quarter)*3):requestedMonths;
     if((selectedGroups.district&&(selectedGroups.subcategory||selectedMonths.length))||(selectedGroups.subcategory&&selectedMonths.length)){
       return {kind,answer:'The published summaries cannot combine district, subcategory and monthly filters in this selection. Choose one of those details.'};
@@ -1318,14 +1369,13 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
     const figures=r=>'Sales '+fmt.format(r.sales)+' · Profit '+fmt.format(r.profit)+' · Margin '+percent(margin(r))+
       ' · '+whole.format(r.quantity)+' units · '+whole.format(r.records)+' lines';
     base.push(figures(total));
-    const matchesReports=window.MIS_REVISION==='9eab289f46c2923b5d36e4e6181b9d1a160358cdf38fa08059ecca1b569ba401'||
-      (!window.MIS_REVISION&&D.summary.records===8399&&D.summary.sales===14915600.82&&D.summary.profit===1521767.96&&D.summary.sourceDate==='2026-12-05');
     const extras=matchesReports&&!selectedMonths.length&&!Object.keys(selectedGroups).length?
       pdfTotals[periodYears.length===years.length?'all':periodYears.length===1?periodYears[0]:'']:null;
     const rankMetric=/\b(?:by profit|most profitable)\b/.test(q)?'profit':'sales';
     const limit=expanded?15:8;
     let groups=[];
     if(kind==='sales'){
+      if(matchesReports&&!selectedMonths.length&&!Object.keys(selectedGroups).length)base.push('Report · PDF p. 6 · Year-by-year sales and profit.');
       groups=combine(rows,r=>r.year).sort((a,b)=>a.year-b.year).map(r=>[r.year,r]);
       if(groups.length>1)base.push('\nAnnual results');
       else groups=[];
@@ -1342,9 +1392,14 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
       groups=combine(rows,r=>r.segment).map(r=>[r.segment,r]);
       base.push('\nCustomer segments');
     }else if(kind==='orders'){
+      const quarterSummary=matchesReports&&quarter&&periodYears.length===1&&!Object.keys(selectedGroups).length?
+        quarterOrders[periodYears[0]]?.[Number(quarter)-1]:null;
       if(extras)base.push(whole.format(extras.orders)+' distinct order IDs across '+whole.format(total.records)+' sales lines.',
         whole.format(extras.lossLines)+' lines lost money ('+percent(100*extras.lossLines/total.records)+'). Profitable lines contributed '+fmt.format(extras.positive)+
         ' and loss lines offset '+fmt.format(extras.loss)+'.');
+      else if(quarterSummary&&quarterSummary[1]===total.records)base.push(
+        whole.format(quarterSummary[0])+' distinct orders across '+whole.format(quarterSummary[1])+' order lines.',
+        'Report · '+pdfSources.sales+' · PDF p. '+quarterSummary[2]+' · Q'+quarter+' '+periodYears[0]+' quarter summary.');
       else base.push('The published report gives distinct orders and loss-line totals for full-company periods.');
       groups=combine(rows,r=>r.year).sort((a,b)=>a.year-b.year).map(r=>[r.year,r]);
       if(groups.length>1)base.push('\nSales lines by year');
@@ -1723,7 +1778,7 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
   }
   $('share').onclick=()=>{
     const link=new URL(publicUrl);
-    link.searchParams.set('v','pdf-report-summaries');
+    link.searchParams.set('v','verified-report-summaries');
     for(const key of shareKeys)if($(key).selectedIndex>0)link.searchParams.set(key,$(key).value);
     const message=['Retail Sales & Profitability Dashboard',$('filterContext').textContent,'Sales '+$('salesKpi').textContent+' · Profit '+$('profitKpi').textContent+' · Margin '+$('marginKpi').textContent,'Published dashboard',link.href].join('\n');
     window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
