@@ -439,7 +439,7 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
   const chatScope=document.getElementById('chatScope');
   chatScope.textContent=localAI?'Built-in calculations · AI for other questions':'Built-in calculations · No server required';
   const help='Try “Sales by division in 2023”, “Annual profit and margin” or “Top 5 subcategories by sales”. Use the dashboard filters to narrow the results.';
-  const words = value => String(value).toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim();
+  const words = value => String(value).normalize('NFKC').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim();
   const geography=new Map(D.divisions.map(division=>[division,new Set()]));
   for(const {division,district} of D.facts)geography.get(division).add(district);
   function unrecordedArea(name){
@@ -482,7 +482,7 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
       (names.length>0||/\bdivisions?\b/.test(q))&&
       !/\b(?:sales?|profits?|margin|units?|records?|shipping cost|records?)\b/.test(q);
     const count=/\b(?:how many|number of|list|names of|which|what)\b.*\bdivisions?\b/.test(q)&&
-      !/\b(?:sales?|profits?|margin|units?|records?|shipping cost|records?|best|worst|lowest|highest)\b/.test(q);
+      !/\b(?:sales?|profit\w*|margin|units?|records?|shipping cost|best|worst|lowest|highest|rank\w*)\b/.test(q);
     if(!whyOnly&&!count)return null;
     const coverage=D.divisions.length+' divisions in the workbook · '+D.divisions.join(', ')+'.';
     if(count)return coverage;
@@ -1275,8 +1275,8 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
     const namedGroup=Object.entries(choices).some(([key,values])=>values.some(value=>
       !(key==='subcategory'&&value==='Tables')&&contains(q,value)));
     if(namedYears.length>1||namedGroup||/\b(?:q\s*[1-4]|quarters?)\b/.test(q))return null;
-    if(requestedYear==='2023'&&/\b(?:which division|top division)\b/.test(q)&&
-        /\b(?:most profit|highest profit|top division by profit)\b/.test(q)&&!/\b(?:margin|change|growth)\b/.test(q)){
+    if(requestedYear==='2023'&&/\b(?:which division|top division|most profitable division)\b/.test(q)&&
+        /\b(?:most profit(?:able)?|highest profit|top division by profit)\b/.test(q)&&!/\b(?:margin|change|growth)\b/.test(q)){
       const leaders=combine(D.facts.filter(row=>row.year===2023),row=>row.division)
         .sort((left,right)=>right.profit-left.profit).slice(0,3);
       return {kind:'sales',answer:[
