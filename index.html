@@ -352,7 +352,7 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
 <script src="./supabase-config.js"></script>
 <button class="chat-launch" id="chatLaunch" type="button" aria-expanded="false" aria-controls="chatPanel">✦ Ask about your data</button>
 <section class="chat-panel" id="chatPanel" aria-label="Sales data assistant">
-  <header class="chat-head"><div><strong>Sales Data Assistant</strong><small><button type="button" id="profileLabel">Set my name</button></small></div><div class="chat-head-actions"><button class="chat-history-toggle" id="apiSettingsToggle" type="button" aria-expanded="false" aria-controls="apiSettingsView">API key</button><button class="chat-history-toggle" id="chatHistoryToggle" type="button" aria-expanded="false">Questions</button><button class="chat-close" id="chatClose" aria-label="Close chat" type="button">×</button></div></header>
+  <header class="chat-head"><div><strong>Sales Data Assistant</strong><small><button type="button" id="profileLabel">Set my name</button></small></div><div class="chat-head-actions"><button class="chat-history-toggle" id="apiSettingsToggle" type="button" aria-expanded="false" aria-controls="apiSettingsView" hidden>API key</button><button class="chat-history-toggle" id="chatHistoryToggle" type="button" aria-expanded="false">Questions</button><button class="chat-close" id="chatClose" aria-label="Close chat" type="button">×</button></div></header>
   <div class="memory"><form id="nameForm" hidden><input id="nameInput" aria-label="Preferred name" placeholder="Your name" maxlength="48" required><button type="submit">Save</button><button type="button" id="cancelName">Cancel</button><button type="button" id="forgetName">Forget my name</button></form><span id="chatScope"></span><button id="newChat" type="button">New chat</button><button id="chatHistoryClear" type="button">Clear history</button></div>
   <div id="chatFilters" title="Explicit years or groups in a question override the dashboard filters"></div>
   <div class="chat-log" id="chatLog" role="log" aria-live="polite"><div class="chat-msg">Hi! Ask about sales, profit, margin, units, freight, or rankings. Try “Kuching and Sri Aman sales by year”.</div></div>
@@ -360,9 +360,7 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
   <section id="apiSettingsView" class="api-settings-view" aria-label="API settings" hidden>
     <div class="api-settings-title"><h2>Connect an AI provider</h2><button id="apiBack" type="button">Back to chat</button></div>
     <div id="apiPublic" hidden>
-      <p>Enter your API key in the Windows dashboard. This shared dashboard uses built-in answers.</p>
-      <p><a href="http://127.0.0.1:4173/#api-settings" rel="noreferrer">Open API key entry on this PC</a></p>
-      <p>If the local dashboard is closed, run <strong>start-chatbot.cmd</strong> from the dashboard folder.</p>
+      <p>The shared sales assistant answers from grouped figures and verified report summaries. API settings are available on the owner's Windows dashboard.</p>
     </div>
     <form id="apiForm" autocomplete="off" hidden>
       <p id="apiActive"></p>
@@ -380,9 +378,9 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
     </form>
     <p id="apiLoadError" role="status"></p>
   </section>
-  <div class="chat-suggestions"><button type="button" data-question="Show report summaries">Report summaries</button><button type="button" data-question="What were annual sales, profit, and margin?">Annual performance</button><button type="button" data-question="Sales and profit and margin and units by all divisions">All divisions</button><button type="button" data-question="Explain the last result">Explain last result</button></div>
+  <div class="chat-suggestions" aria-label="Example questions"><button type="button" data-question="Show report summaries">Report summaries</button><button type="button" data-question="Which division made the most profit in 2023?">Top 2023 division</button><button type="button" data-question="How many orders were there in Q4 2022?">Q4 2022 orders</button><button type="button" data-question="Why do Tables lose money?">Tables losses</button></div>
   <form class="chat-form" id="chatForm"><label class="visually-hidden" for="chatInput">Ask a question about sales data</label><textarea id="chatInput" maxlength="1200" placeholder="Ask a question…" required></textarea><button id="chatSend" type="submit">Send</button></form>
-  <div class="chat-note">Up to 500 questions and answers are saved here. Start a new chat to change topics.</div>
+  <div class="chat-note">Answers use published sales figures and report summaries. Up to 500 exchanges are saved in this browser.</div>
 </section>
 <script>
 (async function(){
@@ -436,6 +434,7 @@ body.chat-docked .chat-panel{width:410px;bottom:20px;right:20px;max-height:calc(
   function selected(){return{year:yearEl.value,segment:segmentEl.value,category:categoryEl.value,division:divisionEl.value,shipMode:shipModeEl.value};}
   const chatPanel=document.getElementById('chatPanel'),chatLaunch=document.getElementById('chatLaunch'),chatLog=document.getElementById('chatLog'),chatInput=document.getElementById('chatInput');
   const localAI = location.protocol==='http:' && ['127.0.0.1','localhost'].includes(location.hostname) && window.MIS_STALE!==undefined;
+  $('apiSettingsToggle').hidden=!localAI;
   const chatScope=document.getElementById('chatScope');
   chatScope.textContent=localAI?'Built-in calculations · AI for other questions':'Built-in calculations · No server required';
   const help='Try “Sales by division in 2023”, “Annual profit and margin” or “Top 5 subcategories by sales”. Use the dashboard filters to narrow the results.';
